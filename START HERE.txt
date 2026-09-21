@@ -1,6 +1,8 @@
 DEIN VIDEO-PLAYER
 
-1. Doppelklicke auf "Open Luma" in diesem Ordner.
+1. Aus dem Release-ZIP: alles entpacken und Luma/Luma.exe starten.
+   Im Quellcode-Ordner: zuerst bauen (siehe docs/DEVELOPMENT.md),
+   danach "Open Luma.cmd" starten.
 2. Klicke auf "Choose a video" und wähle ein Video.
 3. Mit Vorheriges/Nächstes wechselst du zwischen Videos im selben Ordner.
 

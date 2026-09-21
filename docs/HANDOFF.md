@@ -80,6 +80,8 @@ The owner reported a driver overlay notification. The likely explanation is Rade
 
 ## Verification status and limits
 
+For the initial GitHub upload, a clean export of the committed files was published successfully using SDK 10.0.401, and the new test.ps1 runner passed all 56 checks against that exported build. The portable baseline release was packaged from this clean build. The source and scripts do not depend on the original working directory or its local shortcut.
+
 The September 21 baseline passed 56 integration assertions using real decoded video, audio-resampler logs, frame snapshot differences, speed, seeks, bookmarks, repeat, auto-next, Unicode second-process forwarding, fullscreen geometry and maximized bounds. A native mouse check verified windowed scrubbing and dragging a maximized title bar. The welcome screen and floating bar were visually inspected.
 
 Do not represent this as comprehensive testing of all codecs, displays or PCs. Fullscreen mouse automation encountered tool coordinate/owned-window targeting errors; fullscreen layout and keyboard paths passed integration checks, but a complete manual fullscreen menu/scrub pass remains useful. The M2TS audio fix was confirmed by the owner on the original machine. The original copyrighted film is not a test asset.
