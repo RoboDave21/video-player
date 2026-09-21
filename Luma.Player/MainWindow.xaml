@@ -1,0 +1,97 @@
+<Window x:Class="Luma.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+ Title="Luma" Width="1180" Height="760" MinWidth="900" MinHeight="560" WindowStyle="None" Background="#101113" Foreground="#EAF1FF" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterScreen" AllowDrop="True" Drop="OnDrop" PreviewKeyDown="OnKeyDown" UseLayoutRounding="True">
+ <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="66" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="12" UseAeroCaptionButtons="False"/></shell:WindowChrome.WindowChrome>
+ <Border x:Name="WindowFrame" BorderBrush="#45484F" BorderThickness="1" CornerRadius="12" Background="#101113">
+ <Grid x:Name="RootLayout">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border x:Name="Header" Height="66" Background="#17181B" BorderBrush="#303237" BorderThickness="0,0,0,1">
+   <Grid Margin="22,0,12,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Border Width="30" Height="30" CornerRadius="10"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#91C4FF"/><GradientStop Color="#346CF0" Offset="1"/></LinearGradientBrush></Border.Background><Path Data="M 0 0 L 0 12 L 10 6 Z" Fill="White" Width="10" Height="12" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/></Border>
+     <TextBlock Text="luma" FontSize="21" FontWeight="SemiBold" Margin="11,0,0,0" VerticalAlignment="Center"/>
+     <Border Height="18" Width="1" Background="#364056" Margin="20,0"/>
+     <TextBlock Text="PLAYER" Foreground="#7F94B5" FontSize="10" VerticalAlignment="Center"/>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,22,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+     <Button Content="Open video" Click="OpenClick" Background="#272C34" Foreground="#BFD9FF" Padding="14,8" ToolTip="Open video · Ctrl+O"/>
+     <Button Style="{StaticResource IconButton}" Content="&#xE8F1;" Click="SidebarClick" ToolTip="Show or hide folder" AutomationProperties.Name="Folder list"/>
+    </StackPanel>
+    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+     <Button Style="{StaticResource IconButton}" Content="&#xE921;" FontSize="10" Width="32" Click="MinimizeClick" ToolTip="Minimize" AutomationProperties.Name="Minimize"/>
+     <Button Style="{StaticResource IconButton}" Content="&#xE922;" FontSize="10" Width="32" Click="MaximizeClick" ToolTip="Maximize / restore" AutomationProperties.Name="Maximize or restore"/>
+     <Button Style="{StaticResource IconButton}" Content="&#xE8BB;" FontSize="12" Width="32" Click="CloseClick" ToolTip="Close" AutomationProperties.Name="Close"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="SidebarColumn" Width="270"/></Grid.ColumnDefinitions>
+   <Grid Background="#08090B">
+    <vlc:VideoView x:Name="Video" Visibility="Collapsed">
+     <Grid x:Name="VideoOverlay" Background="#01000000" MouseLeftButtonDown="VideoMouseDown" MouseMove="VideoMouseMove" AllowDrop="True" Drop="OnDrop" PreviewKeyDown="OnKeyDown">
+      <Border x:Name="FullscreenHint" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,24,28,0" Padding="14,8" Background="#CE222429" BorderBrush="#4A4D54" BorderThickness="1" CornerRadius="12"><TextBlock Text="ESC  ·  Exit fullscreen" Foreground="#CFDCF1" FontSize="12"/></Border>
+      <Grid x:Name="FullscreenControlsHost" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" MaxWidth="920" Margin="36,0,36,30"/>
+     </Grid>
+    </vlc:VideoView>
+    <Grid x:Name="Welcome">
+     <Grid.Background><RadialGradientBrush Center="0.48,0.35" GradientOrigin="0.48,0.35" RadiusX="0.7" RadiusY="0.9"><GradientStop Color="#242831"/><GradientStop Color="#121316" Offset="0.65"/><GradientStop Color="#101113" Offset="1"/></RadialGradientBrush></Grid.Background>
+     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="32">
+      <Grid Width="104" Height="104" Margin="0,0,0,28">
+       <Border BorderBrush="#314F77" BorderThickness="1" CornerRadius="32" Margin="0" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><RotateTransform Angle="-9"/></Border.RenderTransform></Border>
+       <Border Margin="10" CornerRadius="25" BorderBrush="#6DADFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#589EFA"/><GradientStop Color="#2756BC" Offset="1"/></LinearGradientBrush></Border.Background><Border.Effect><DropShadowEffect Color="#2059C4" BlurRadius="40" ShadowDepth="6" Opacity="0.35"/></Border.Effect><Path Data="M 0 0 L 0 27 Q 0 30 3 28 L 24 16 Q 27 14 24 12 L 3 0 Q 0 -2 0 0" Fill="#F3F8FF" Width="25" Height="30" Stretch="Fill" Margin="6,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      </Grid>
+      <TextBlock Text="Just you and the film." FontSize="34" FontWeight="SemiBold" Foreground="#EDF4FF" TextAlignment="Center"/>
+      <TextBlock Text="One video opens a whole folder of possibilities." Foreground="#9DA4B1" FontSize="14" Margin="0,14,0,30" TextAlignment="Center"/>
+      <Button Content="Open a video" Click="OpenClick" Background="#579DFF" Foreground="#081B36" HorizontalAlignment="Center" Padding="28,13" FontSize="14"/>
+      <TextBlock Text="or drop a file here" Foreground="#7F93B3" TextAlignment="Center" FontSize="12" Margin="0,16,0,0"/>
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"><TextBlock Text="LOCAL FILES" Foreground="#6680A6" FontSize="9"/><TextBlock Text="  /  " Foreground="#344664" Margin="14,0"/><TextBlock Text="AUTOMATIC FOLDER QUEUE" Foreground="#6680A6" FontSize="9"/></StackPanel>
+    </Grid>
+   </Grid>
+   <Border x:Name="Sidebar" Grid.Column="1" Background="#151619" BorderBrush="#303237" BorderThickness="1,0,0,0" Padding="16,26,16,16">
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Top" Margin="8,0,8,20">
+      <TextBlock Text="UP NEXT" Foreground="#729FDB" FontSize="10" FontWeight="SemiBold"/>
+      <TextBlock x:Name="FolderLabel" Text="Your folder" Foreground="#EBF2FF" FontSize="20" FontWeight="SemiBold" Margin="0,10,0,7" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="CountLabel" Text="Ready when you are" Foreground="#9096A2" FontSize="12"/>
+     </StackPanel>
+     <Border DockPanel.Dock="Bottom" BorderBrush="#303237" BorderThickness="0,1,0,0" Padding="6,16,0,0" Margin="0,12,0,0"><TextBlock Text="Same folder. Next scene.&#10;Your queue takes care of itself." Foreground="#9096A2" FontSize="11" LineHeight="18"/></Border>
+     <Grid>
+      <StackPanel x:Name="QueueEmpty" VerticalAlignment="Center" Margin="18" Opacity="0.7"><TextBlock Text="&#xE8B7;" FontFamily="Segoe Fluent Icons" FontSize="28" Foreground="#6482AF" HorizontalAlignment="Center"/><TextBlock Text="Your videos, together." FontSize="13" Foreground="#A6B8D4" TextAlignment="Center" Margin="0,16,0,8"/><TextBlock Text="Open any video to see the&#10;rest of its folder here." FontSize="12" Foreground="#788DAC" TextAlignment="Center" LineHeight="19"/></StackPanel>
+      <ListBox x:Name="FileList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="FileSelected">
+       <ListBox.ItemTemplate><DataTemplate><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#xE714;" FontFamily="Segoe Fluent Icons" FontSize="17" Foreground="#699BDC" VerticalAlignment="Center"/><StackPanel Grid.Column="1"><TextBlock Text="{Binding Name}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" FontSize="13" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/><TextBlock Text="{Binding Extension}" FontSize="10" Foreground="#7F99BC" Margin="0,6,0,0"/></StackPanel></Grid></DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+     </Grid>
+    </DockPanel>
+   </Border>
+  </Grid>
+  <Grid x:Name="DockedControlsHost" Grid.Row="2" Background="#151619">
+   <Border x:Name="Controls" Background="#F01D1F24" BorderBrush="#45484F" BorderThickness="0,1,0,0" Padding="26,15,26,18" TextElement.Foreground="#EAF1FF" TextElement.FontFamily="Segoe UI" PreviewMouseMove="ControlsMouseMove" PreviewKeyDown="OnKeyDown">
+    <StackPanel>
+     <DockPanel Margin="2,0,2,2"><TextBlock x:Name="TimeLabel" DockPanel.Dock="Right" Text="0:00 / 0:00" Foreground="#A5B9D7" FontSize="11" FontFamily="Consolas"/><TextBlock x:Name="TitleLabel" Text="Nothing playing yet" Foreground="#E4EEFF" FontSize="13" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" Margin="0,0,20,0"/></DockPanel>
+     <Slider x:Name="Seek" Minimum="0" Maximum="1" ValueChanged="SeekChanged" IsMoveToPointEnabled="True" PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd" PreviewMouseMove="SeekMove" LostMouseCapture="SeekCaptureLost" Margin="0,3,0,8" AutomationProperties.Name="Video position"/>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button x:Name="MuteButton" Style="{StaticResource IconButton}" Content="&#xE767;" Click="MuteClick" ToolTip="Mute · M" AutomationProperties.Name="Mute"/>
+       <Slider x:Name="Volume" Width="66" Minimum="0" Maximum="100" Value="75" ValueChanged="VolumeChanged" Margin="2,0,14,0" AutomationProperties.Name="Volume"/>
+       <CheckBox x:Name="AutoNext" Content="Auto next" IsChecked="True" VerticalAlignment="Center" ToolTip="Automatically play the next video"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+       <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Content="&#xE892;" Click="PreviousClick" ToolTip="Previous video · P" IsEnabled="False" AutomationProperties.Name="Previous video"/>
+       <Button x:Name="PlayButton" Style="{StaticResource IconButton}" Content="&#xE768;" Click="PlayClick" Width="48" Height="44" Background="#579DFF" Foreground="#071A34" Margin="8,0" ToolTip="Play / pause · Space" AutomationProperties.Name="Play or pause"/>
+       <Button x:Name="NextButton" Style="{StaticResource IconButton}" Content="&#xE893;" Click="NextClick" ToolTip="Next video · N" IsEnabled="False" AutomationProperties.Name="Next video"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+       <Button x:Name="FrameButton" Style="{StaticResource FrameButtonStyle}" Content="▸│" Click="FrameClick" ToolTip="Next frame · E" IsEnabled="False" AutomationProperties.Name="Next frame"/>
+       <Button x:Name="RepeatButton" Style="{StaticResource IconButton}" Content="&#xE8EE;" Click="RepeatClick" ToolTip="Repeat off" AutomationProperties.Name="Repeat off"/>
+       <Button x:Name="SpeedButton" Content="1×" Click="SpeedClick" ToolTip="Playback speed" AutomationProperties.Name="Playback speed" Background="Transparent" Padding="10,9" MinWidth="48"/>
+       <Button Style="{StaticResource IconButton}" Content="&#xE713;" Click="TracksClick" ToolTip="Audio and subtitles" AutomationProperties.Name="Audio and subtitles"/>
+       <Button x:Name="FullscreenButton" Style="{StaticResource IconButton}" Content="&#xE740;" Click="FullscreenClick" ToolTip="Fullscreen · F" AutomationProperties.Name="Fullscreen"/>
+      </StackPanel>
+     </Grid>
+     <DockPanel Margin="2,0,2,0"><Button x:Name="RestartButton" DockPanel.Dock="Right" Content="Start over" Click="RestartClick" Visibility="Collapsed" Padding="10,4" Margin="12,6,0,0"/><TextBlock x:Name="StatusLabel" Foreground="#AECBF1" FontSize="11" TextWrapping="Wrap" Margin="0,9,0,0" Visibility="Collapsed"/></DockPanel>
+    </StackPanel>
+   </Border>
+  </Grid>
+ </Grid>
+ </Border>
+</Window>

@@ -1,0 +1,10 @@
+.tools/
+**/bin/
+**/obj/
+dist/
+test-output/
+.vs/
+*.lnk
+*.user
+.env
+.env.*

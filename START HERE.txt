@@ -1,0 +1,52 @@
+DEIN VIDEO-PLAYER
+
+1. Doppelklicke auf "Open Luma" in diesem Ordner.
+2. Klicke auf "Choose a video" und wähle ein Video.
+3. Mit Vorheriges/Nächstes wechselst du zwischen Videos im selben Ordner.
+
+NEU
+
+Dunkles Design mit blauen Akzenten, abgerundeten Ecken und Fensterrahmen.
+Im Vollbild schwebt die Bedienleiste über dem Video; das Bild bleibt gleich groß.
+Maximierte Fenster respektieren die Taskleiste. Ziehen an der Titelleiste
+stellt das Fenster wieder her und verschiebt es.
+
+Zeitleiste: den Punkt anklicken, gedrückt halten und ziehen.
+War das Video pausiert, bleibt es auch nach dem Ziehen pausiert.
+
+Wiederholen-Button: jeder Klick wechselt zwischen Aus (grau), ganzer Ordner
+(blau) und aktuelle Datei (blau mit einer 1). Die Einstellung wird gespeichert.
+Solange Wiederholen aktiv ist, übernimmt es die Steuerung von "Auto next".
+
+Pfeil links/rechts: jeweils genau 10 Sekunden zurück/vorwärts.
+Am Anfang oder Ende des Videos wird der Sprung entsprechend begrenzt.
+
+"▸│": der separate Einzelbild-Button pausiert das Video und geht pro Klick
+ein Einzelbild vorwärts. Er ist kein dauerhafter Ein-/Aus-Schalter.
+Das geht auch mit der Taste E. Leertaste setzt die Wiedergabe fort.
+
+"1×": öffnet die Geschwindigkeitseinstellung von 0,25× bis 2×.
+Der Button zeigt die gewählte Geschwindigkeit an. Sie wird gespeichert.
+
+Angefangene Videos werden beim erneuten Öffnen automatisch fortgesetzt.
+"Start over" startet wieder am Anfang. Fertig abgespielte Videos starten
+beim nächsten Öffnen ebenfalls am Anfang.
+
+Weitere Videos werden im bereits geöffneten Fenster abgespielt.
+Fenstergröße, maximierter Zustand, Ordnerliste, Lautstärke, Geschwindigkeit
+und "Auto next" bleiben beim Neustart erhalten.
+
+TASTEN
+
+Leertaste = Pause / Wiedergabe
+Pfeile links/rechts = 10 Sekunden zurück/vorwärts
+E = ein Bild vorwärts
+N / P = nächstes / vorheriges Video im Ordner
+F = Vollbild
+Escape = Vollbild verlassen
+Strg+O = Video öffnen
+
+Du brauchst keine Playlists anzulegen. "Auto next" entscheidet, ob nach
+dem Ende eines Videos automatisch das nächste startet.
+
+Bitte den Ordner dist/Luma mit seinen Dateien zusammenlassen.
