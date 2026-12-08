@@ -1,17 +1,26 @@
 # Luma
 
-## Continue on another PC
+A lightweight, portable Windows video player built on LibVLC that plays through a whole folder:
+open one video and Previous / Next, Auto next and repeat work across every video next to it.
 
-- **Use the app:** download the portable Windows ZIP from [Releases](https://github.com/RoboDave21/video-player/releases), extract it and run Luma/Luma.exe.
-- **Build or modify it:** follow [development setup](docs/DEVELOPMENT.md).
-- **Understand it without previous chat history:** read [the project handoff](docs/HANDOFF.md), covering architecture, resolved issues, verification limits and future work.
-- **AI coding instructions:** [AGENTS.md](AGENTS.md).
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The repository contains everything needed to rebuild, including the matching audio plugin. Personal videos, settings, SDK installations and generated output are excluded. The Windows release ZIP is separate from Git source history.
+## Features
 
-A personal Windows video player powered by VLC, with automatic navigation through the current folder.
+- **Folder queue:** the videos in the same folder, sorted naturally (2 before 10), with Previous / Next and Auto next
+- **Resume:** reopening a partly watched video continues where you stopped (up to 300 positions)
+- **Repeat** folder or current file, playback speed 0.25×–2×, single-frame stepping
+- Audio track and subtitle selection, loading external subtitle files
+- Auto-hiding fullscreen controls, keyboard shortcuts for everything
+- **Single instance:** a video opened from File Explorer goes to the open window
+- **Portable:** the .NET runtime and LibVLC are bundled, no VLC installation needed. Nothing is uploaded.
+
+## Download
+
+Get the portable Windows ZIP from [Releases](https://github.com/RoboDave21/video-player/releases), extract it and run `Luma\Luma.exe`.
 
 ## Using your player
+
 
 Open `dist\Luma\Luma.exe`, then click **Choose a video**. You can also drag a video into the window. The player automatically lists the videos from that same folder, starts the one you chose, and enables Previous and Next. Names are sorted naturally (2 before 10). Subfolders are not included. With repeat off, playback stops at the last video.
 
@@ -31,10 +40,19 @@ Keep the entire `dist\Luma` folder together: the executable needs the accompanyi
 
 Sorting follows natural filename order rather than the current File Explorer sort setting. This version does not yet create thumbnails or provide an installer. HDR, unusual codecs, network drives and large libraries need further real-world testing. Frame stepping depends on the video decoder and does not support backward stepping.
 
-## Development
+## Build from source
 
 Windows x64, .NET 10, WPF, LibVLCSharp 3.10.1 and LibVLC 3.0.23.1. Run `build.ps1` in PowerShell. A project-local SDK is used when available at `.tools\dotnet`.
+Details: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Architecture, resolved issues and future work: [docs/HANDOFF.md](docs/HANDOFF.md). Notes for AI coding assistants: [AGENTS.md](AGENTS.md).
 
 Integration check: run `Luma.exe --smoke-test <fixture-folder> <report-path>`. The folder should contain playable `Episode 1.mp4`, `Episode 2.mp4`, and `Episode 10.mp4` (longer than 30 seconds, with moving video around 20 seconds), a non-video file and a subfolder. Tests cover actual VLC playback, displayed frames, routed arrow keys, frame snapshots, pause, navigation, fullscreen overlay geometry, scrubbing, maximized work-area bounds, both repeat modes, auto next, boundaries, errors, settings, resume and forwarding from a second process with a Unicode path. It exits when done and writes a text report and screenshots. Test settings are isolated alongside the report and do not overwrite personal settings.
 
-This is an independent player using VideoLAN technology, not an official VLC release. See `THIRD-PARTY-NOTICES.md` for dependencies and source links.
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Please open an issue first for larger changes.
+
+## License
+
+Luma's own code is released under the [MIT License](LICENSE).
+It uses unmodified LibVLCSharp and LibVLC (LGPL-2.1-or-later), which keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+This is an independent player using VideoLAN technology, not an official VLC release.
