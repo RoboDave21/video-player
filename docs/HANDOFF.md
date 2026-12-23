@@ -74,11 +74,11 @@ Luma is public under the MIT license. Installed copies update from GitHub releas
 
 State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
-**Automated:** `test.ps1` passes all 713 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
+**Automated:** `test.ps1` passes all 713 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input. Leave the mouse alone during the `window` group: a movement over its fullscreen window shows the controls again and very likely failed "Pointer and controls disappear together" once.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 
-Release 2.0.0 is public. Its installer was downloaded again and is identical to the tested build; a program posing as version 1.9.0 found and downloaded it from GitHub without signing in. Right after publishing it can take a minute until GitHub shows the new version.
+Release 2.1.0 is public. Its installer and small update package were downloaded again without signing in and are identical to the tested build, and applying the small package to 2.0.0 gives the files of 2.1.0. For 2.0.0, a program posing as version 1.9.0 found and downloaded the release from GitHub. Right after publishing it can take a minute until GitHub shows the new version.
 
 The `playlist` group covers files, folders, editing, undo, playing, missing files, the question about unsaved changes and restoring after a start. It calls the drop functions directly; no drag from a real Explorer window took place. A playlist saved by the test was also opened in the installed VLC 3.0.24, which found every existing file in it, including names with umlauts, `#` and `%`.
 
@@ -88,7 +88,7 @@ The `formats` group converts the sample into ts, m2ts, mpg, vob, avi, wmv, mkv, 
 
 **Not checked by hand yet:**
 
-- Installing 2.0.0 by double-click with the Windows warning, the default player button, and the first real update from 2.0.0 to a later version in the main window.
+- Installing 2.0.0 by double-click with the Windows warning, the default player button, and the real update from 2.0.0 to 2.1.0 in the main window.
 - Real keys and mouse in this build: click into the fullscreen video, then arrows, Space and Escape; Alt+Tab; media keys; dragging the timeline or a maximized title bar.
 - Playlists by real mouse: dragging from Explorer onto the list and the tab, reordering, the Windows dialogs for adding, opening and saving, "Open with" for a playlist file, and playlists on network drives.
 - Changing the sort in an open Explorer window while Luma runs, by real mouse. The automated checks cover reading it.
