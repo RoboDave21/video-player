@@ -135,6 +135,28 @@ internal sealed partial class SmokeTest(MainWindow window, string folder, string
         Player.SetPause(false);
         Player.Position = .5f;
         await WaitFor(() => Player.Position > .4f, "Seek");
+        // The first click must do its work although another element has the focus.
+        double level = window.Volume.Value;
+        foreach (var (bar, name) in new[] { ((LumaSlider)window.Seek, "timeline"), (window.Volume, "volume slider") })
+        {
+            Keyboard.Focus(window);
+            bar.Value = bar.Maximum * .4;
+            int reactions = 0;
+            void React(object sender, RoutedPropertyChangedEventArgs<double> e) => reactions++;
+            void Scrub(double value) => reactions++;
+            bar.ValueChanged += React;
+            window.Seek.Scrubbed += Scrub;
+            bool before = bar.IsKeyboardFocusWithin;
+            SendMouse(bar, Mouse.MouseDownEvent);
+            int pressed = reactions;
+            SendMouse(bar, Mouse.MouseUpEvent);
+            bar.ReleaseMouseCapture();
+            bar.ValueChanged -= React;
+            window.Seek.Scrubbed -= Scrub;
+            Check(!before && pressed > 0, $"The first click on the {name} already works");
+        }
+        window.Volume.Value = level;
+        await WaitFor(() => Player.IsPlaying, "The video goes on after the click");
         window.BeginScrub();
         window.ScrubTo(.2);
         await Task.Delay(100);

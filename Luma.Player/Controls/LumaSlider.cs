@@ -44,7 +44,10 @@ public class LumaSlider : Slider
         return Minimum + ratio * (Maximum - Minimum);
     }
 
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    // Slider has a handler of its own that only takes the focus and marks the click as done, so the first click on a slider without the focus would be
+    // lost in OnMouseLeftButtonDown. A handler of this class comes before it.
+    static LumaSlider() => EventManager.RegisterClassHandler(typeof(LumaSlider), Mouse.MouseDownEvent, new MouseButtonEventHandler((sender, e) => { if (e.ChangedButton == MouseButton.Left) ((LumaSlider)sender).Press(e); }));
+    private void Press(MouseButtonEventArgs e)
     {
         e.Handled = true;
         Focus();

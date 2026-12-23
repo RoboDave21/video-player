@@ -49,6 +49,8 @@ Accepted limits: internet addresses are kept but not played; a folder adds at mo
 
 **Arrow keys without effect in an .m2ts file** (2.0.0, fixed in 2.1.0). Transport and program streams store no length. VLC reads it from the last time stamps of the file and reports 0 when the end is damaged or was never written, as after an interrupted download. Luma refused every jump without a length. For some .mpg and .vob files VLC reports a wrong length and lands in the wrong place. `StreamLength` now measures these files itself and finds the place for a time, and `VideoClock` decides when to use that. Never read `MediaPlayer.Length`, `Time` or `Position` directly in the interface, and never make skipping depend on a known length. An incomplete file says so when it is opened and ends where its video data ends.
 
+**The first click on a slider did nothing** (until 2.1.0). WPF's `Slider` has a class handler that only takes the focus and marks the click as done when the slider does not have it yet, so `OnMouseLeftButtonDown` was never called. `LumaSlider` now registers its own class handler for `MouseDown`, which comes first. Checks that call `BeginScrub` directly cannot see such a problem; the playback group therefore also raises the mouse event itself.
+
 **A lost drive looks like the end.** LibVLC reports `EndReached` when a network or USB drive disappears. An end far before the known length must not delete the bookmark or advance.
 
 **`Stop()` and most setters can block** while a slow file closes. Stopping runs in the background, `_switching` is true meanwhile, and nothing else may touch the player.
@@ -74,7 +76,7 @@ Luma is public under the MIT license. Installed copies update from GitHub releas
 
 State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
-**Automated:** `test.ps1` passes all 713 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input. Leave the mouse alone during the `window` group: a movement over its fullscreen window shows the controls again and very likely failed "Pointer and controls disappear together" once.
+**Automated:** `test.ps1` passes all 716 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input. Leave the mouse alone during the `window` group: a movement over its fullscreen window shows the controls again and very likely failed "Pointer and controls disappear together" once.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 
@@ -85,6 +87,8 @@ The `playlist` group covers files, folders, editing, undo, playing, missing file
 The `formats` group converts the sample into ts, m2ts, mpg, vob, avi, wmv, mkv, mov and flv, cuts copies off, and checks skipping by key and by dragging in each of them. The changed length and seek code was also checked against a real 13 GB .m2ts whose last tenth is missing, in a small program outside Luma. WebM is not covered, because the shipped engine has no encoder for it. The crash at the end of a video with `--vout=dummy` is a VLC problem of that output only; Luma does not use it.
 
 **Checked in the real window** (started as Explorer does, operated through Windows' accessibility interface): start with a file ten times, a second file handed to the running player, resume, fullscreen, mini player and back, folder list, folder repeat, settings, play/pause.
+
+With the real mouse, on a video that was just opened: the first click on the timeline jumps, and the first click on the volume slider changes the volume.
 
 **Not checked by hand yet:**
 

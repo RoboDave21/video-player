@@ -2,6 +2,12 @@
 
 `release.ps1` uses the section of a version as the text of its GitHub release.
 
+## 2.1.1
+
+Already installed? Luma offers this version when it starts. Otherwise download **Luma-win-Setup.exe** and run it; Windows warns about an unknown publisher because Luma is not signed: choose **More info → Run anyway**.
+
+- Fixed: the first click on the timeline of a video that was just opened did nothing. The same happened with the volume and all other sliders.
+
 ## 2.1.0
 
 Already installed? Luma offers this version when it starts. Otherwise download **Luma-win-Setup.exe** and run it; Windows warns about an unknown publisher because Luma is not signed: choose **More info → Run anyway**.
