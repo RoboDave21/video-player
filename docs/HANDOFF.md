@@ -80,7 +80,7 @@ State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 
-Release 2.1.0 is public. Its installer and small update package were downloaded again without signing in and are identical to the tested build, and applying the small package to 2.0.0 gives the files of 2.1.0. For 2.0.0, a program posing as version 1.9.0 found and downloaded the release from GitHub. Right after publishing it can take a minute until GitHub shows the new version.
+Release 2.1.1 is public. Its installer and small update package were downloaded again without signing in and are identical to the tested build, and applying the small package to 2.1.0 gives the files of 2.1.1. For 2.0.0, a program posing as version 1.9.0 found and downloaded the release from GitHub. Right after publishing it can take a minute until GitHub shows the new version.
 
 The `playlist` group covers files, folders, editing, undo, playing, missing files, the question about unsaved changes and restoring after a start. It calls the drop functions directly; no drag from a real Explorer window took place. A playlist saved by the test was also opened in the installed VLC 3.0.24, which found every existing file in it, including names with umlauts, `#` and `%`.
 
