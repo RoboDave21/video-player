@@ -354,6 +354,20 @@ internal sealed partial class SmokeTest
         await window.AddPaths([three]);
         Check(await window.SavePlaylist() && PlaylistFile.Read(file).Count == 3 && !List.Unsaved, "Ctrl+S writes the same file again");
 
+        // Another program has written the file meanwhile.
+        var ours = File.ReadAllText(file);
+        File.WriteAllText(file, "#EXTM3U\r\nEins.mp4\r\n");
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddSeconds(5));
+        window.RemoveEntries([List.Entries[2]]);
+        (asked, answer) = (0, 2);
+        Check(!await window.SavePlaylist() && asked == 1 && List.Unsaved && PlaylistFile.Read(file).Count == 1, "Changes of another program are not replaced without asking");
+        answer = 1;
+        Check(await window.SavePlaylist() && asked == 2 && !List.Unsaved && PlaylistFile.Read(file).Count == 2, "They are replaced when the user wants that");
+        window.Execute(PlayerCommand.UndoPlaylist);
+        Check(await window.SavePlaylist() && asked == 2 && File.ReadAllText(file) == ours, "Luma's own saving does not count as another program");
+        answer = 2;
+        asked = 0;
+
         // Another playlist never takes unsaved changes away silently.
         var second = Path.Combine(home, "Zweite.m3u");
         File.WriteAllText(second, "Spiel\\Drei.mp4\r\nSpiel\\gibt es nicht.mp4\r\nSpiel\\Eins.mp4\r\n");

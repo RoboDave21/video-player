@@ -31,7 +31,7 @@ The owner wanted the folder to stay the normal playlist, plus playlists of their
 - Saving always writes `.m3u8` in UTF-8 without asking for a format. `.m3u` and `.xspf` are read; saving one leads to "save as". Files below the playlist's folder are written relative, others absolute.
 - VLC treats a relative line as part of an address: `%20` is decoded and `#` cuts the rest off, while drive and network paths are taken literally. `PlaylistFile` writes and reads accordingly; keep that when changing it.
 
-Accepted limits: internet addresses are kept but not played; a folder adds at most 5000 videos; a playlist file changed by another program while it is open in Luma is overwritten when saving.
+Accepted limits: internet addresses are kept but not played; a folder adds at most 5000 videos. When another program has changed the playlist file meanwhile, saving asks before it replaces those changes.
 
 ## Problems and their causes
 
@@ -74,7 +74,7 @@ Luma is public under the MIT license. Installed copies update from GitHub releas
 
 State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
-**Automated:** `test.ps1` passes all 710 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
+**Automated:** `test.ps1` passes all 713 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 

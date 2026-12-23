@@ -15,7 +15,7 @@
    <Grid x:Name="Root" Background="Transparent">
     <Border x:Name="Row" CornerRadius="6" Background="Transparent" MinHeight="30" Padding="8,0,10,0">
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="27"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <TextBlock x:Name="Glyph" Style="{StaticResource Icon}" FontSize="14" HorizontalAlignment="Left" Text="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{StaticResource TextSecondary}"/>
+      <ContentControl x:Name="Glyph" FontFamily="{StaticResource IconFont}" FontSize="14" Focusable="False" VerticalAlignment="Center" HorizontalAlignment="Left" Content="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{StaticResource TextSecondary}"/>
       <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="False"/>
       <TextBlock Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{StaticResource TextTertiary}" FontSize="12.5" Margin="28,0,0,0" VerticalAlignment="Center"/>
       <TextBlock x:Name="Arrow" Grid.Column="3" Style="{StaticResource Icon}" Text="&#xE76C;" FontSize="10" Foreground="{StaticResource TextSecondary}" Margin="24,1,0,0" Visibility="Collapsed"/>
@@ -27,7 +27,7 @@
    </Grid>
    <ControlTemplate.Triggers>
     <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="{StaticResource Hover}"/><Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Text}"/></Trigger>
-    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Glyph" Property="Text" Value="&#xE73E;"/><Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}"/></Trigger>
+    <Trigger Property="IsChecked" Value="True"><Setter TargetName="Glyph" Property="Content" Value="&#xE73E;"/><Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}"/></Trigger>
     <Trigger Property="HasItems" Value="True"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.38"/></Trigger>
    </ControlTemplate.Triggers>

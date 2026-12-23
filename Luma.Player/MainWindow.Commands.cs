@@ -114,7 +114,7 @@ public partial class MainWindow
     private bool CycleTrack(bool audio)
     {
         if (!HasPicture) return false;
-        string icon = audio ? "\uE8D6" : "\uED1E";
+        object icon = audio ? Ui.AudioTrackIcon(18) : "\uED1E";
         var tracks = ((audio ? _player.AudioTrackDescription : _player.SpuDescription) ?? []).Where(t => !audio || t.Id >= 0).ToArray();
         if (tracks.Length == 0 || (audio && tracks.Length == 1) || tracks.All(t => t.Id < 0)) { ShowOsd(icon, audio ? Loc.T("No other audio track", "Keine weitere Tonspur") : Loc.T("No subtitles", "Keine Untertitel")); return true; }
         int current = Array.FindIndex(tracks, t => t.Id == (audio ? _player.AudioTrack : _player.Spu));
@@ -199,10 +199,10 @@ public partial class MainWindow
         bool muted = _muted || Volume.Value == 0;
         ShowOsd(VolumeIcon(), muted ? Loc.T("Muted", "Stumm") : $"{Volume.Value:0} %", muted ? 0 : Volume.Value / 125);
     }
-    internal void ShowOsd(string icon, string text, double? level = null)
+    internal void ShowOsd(object icon, string text, double? level = null)
     {
         if (!_osdWired) { _osdWired = true; _osdTimer.Tick += (_, _) => { _osdTimer.Stop(); Osd.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(180))); }; }
-        (OsdIcon.Text, OsdText.Text) = (icon, text);
+        (OsdIcon.Content, OsdText.Text) = (icon, text);
         OsdLevel.Visibility = level is null || _mini ? Visibility.Collapsed : Visibility.Visible;
         OsdLevel.Value = level ?? 0;
         Osd.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(120)));

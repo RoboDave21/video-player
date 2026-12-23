@@ -8,6 +8,7 @@
 - An unsaved playlist is still there at the next start, saved ones are on the start screen, and a playlist goes on with the video you watched last.
 - Fixed: the arrow keys and other jumps had no effect in some .m2ts and .ts files, for example incomplete ones, and went to the wrong place in some .mpg and .vob files.
 - An incomplete video file now says so and shows where it ends.
+- A new icon for audio tracks instead of the music note.
 
 ## 2.0.0
 

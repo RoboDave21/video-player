@@ -34,7 +34,10 @@ public static class Ui
         AutomationProperties.SetName(element, text);
     }
 
-    public static MenuItem Item(string text, Action? click = null, string? icon = null, bool? check = null, bool enabled = true, string keys = "")
+    /// <summary>The icon of audio tracks for menus and messages. The others are characters of the icon font.</summary>
+    public static Glyph AudioTrackIcon(double size = 15.5) => new() { Kind = GlyphKind.AudioTrack, Width = size, Height = size };
+    /// <param name="icon">A character of the icon font or a drawn icon.</param>
+    public static MenuItem Item(string text, Action? click = null, object? icon = null, bool? check = null, bool enabled = true, string keys = "")
     {
         var item = new MenuItem { Header = text, Icon = icon, IsChecked = check == true, IsEnabled = enabled, InputGestureText = keys };
         if (click is not null) item.Click += (_, e) => { if (ReferenceEquals(e.OriginalSource, item)) click(); };

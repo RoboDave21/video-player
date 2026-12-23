@@ -538,7 +538,23 @@ public partial class MainWindow
     {
         if (_playlist.Path is { } path && Path.GetExtension(path).Equals(PlaylistFile.Extension, StringComparison.OrdinalIgnoreCase))
         {
-            if (_playlist.Unsaved) return await WritePlaylist(path);
+            if (_playlist.Unsaved)
+            {
+                long now = await Task.Run(() => Ticks(path));
+                if (now != 0 && now != _playlistTicks)
+                {
+                    if (_asking) return false; // the question is already open
+                    switch (Ask(Loc.T($"“{_playlist.Name}” was changed by another program.", $"„{_playlist.Name}“ wurde von einem anderen Programm geändert."),
+                        Loc.T("If you save now, the changes made there are lost.", "Wenn du jetzt speicherst, gehen die Änderungen von dort verloren."),
+                        Loc.T("Save as…", "Speichern unter…"), Loc.T("Replace", "Ersetzen"), Loc.T("Cancel", "Abbrechen")))
+                    {
+                        case 0: return await SavePlaylistAs();
+                        case 1: break;
+                        default: return false;
+                    }
+                }
+                return await WritePlaylist(path);
+            }
             ShowOsd("\uE73E", Loc.T("The playlist is already saved", "Die Playlist ist schon gespeichert"));
             return true;
         }

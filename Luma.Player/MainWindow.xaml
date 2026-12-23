@@ -70,7 +70,7 @@
      <Grid x:Name="FloatLayer" LayoutTransform="{DynamicResource UiTransform}">
       <Border x:Name="Osd" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,20,0,0" MinHeight="40" MaxWidth="480" Background="{StaticResource Floating}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1" CornerRadius="20" Padding="16,0" Opacity="0" IsHitTestVisible="False">
        <StackPanel Orientation="Horizontal">
-        <TextBlock x:Name="OsdIcon" Style="{StaticResource Icon}" FontSize="16" Margin="0,0,10,0"/>
+        <ContentControl x:Name="OsdIcon" FontFamily="{StaticResource IconFont}" FontSize="16" Foreground="{StaticResource Text}" Focusable="False" VerticalAlignment="Center" Margin="0,0,10,0"/>
         <TextBlock x:Name="OsdText" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="380" Typography.NumeralAlignment="Tabular"/>
         <l:ProgressLine x:Name="OsdLevel" Always="True" Width="120" Height="5" VerticalAlignment="Center" Margin="14,2,0,0"/>
        </StackPanel>
@@ -134,7 +134,7 @@
        <Button x:Name="RepeatButton" Style="{StaticResource IconButton}" Content="&#xE8EE;" Click="RepeatClick"/>
        <Button x:Name="SpeedButton" Style="{StaticResource IconButton}" FontFamily="{StaticResource TextFont}" FontSize="13" FontWeight="SemiBold" Width="42" Content="1×" Click="SpeedClick"/>
        <Button x:Name="SubtitleButton" Style="{StaticResource IconButton}" Content="&#xED1E;" Click="SubtitleClick"/>
-       <Button x:Name="AudioButton" Style="{StaticResource IconButton}" Content="&#xE8D6;" Click="AudioClick"/>
+       <Button x:Name="AudioButton" Style="{StaticResource IconButton}" Click="AudioClick"><l:Glyph Kind="AudioTrack" Width="18" Height="18"/></Button>
        <Button x:Name="MoreButton" Style="{StaticResource IconButton}" Content="&#xE712;" Click="MoreClick"/>
        <Button x:Name="MiniButton" Style="{StaticResource IconButton}" Content="&#xEE49;" Click="MiniClick"/>
        <Button x:Name="FullscreenButton" Style="{StaticResource IconButton}" Content="&#xE740;" Click="FullscreenClick"/>

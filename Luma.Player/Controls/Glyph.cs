@@ -4,7 +4,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 
 namespace Luma;
-public enum GlyphKind { Back10, Forward10, Frame, Play, Pause, Previous, Next }
+public enum GlyphKind { Back10, Forward10, Frame, Play, Pause, Previous, Next, AudioTrack }
 /// <summary>Icons the system icon font does not have, drawn in the text colour of the button around them.</summary>
 public sealed class Glyph : FrameworkElement
 {
@@ -31,6 +31,11 @@ public sealed class Glyph : FrameworkElement
             case GlyphKind.Pause:
                 dc.DrawRoundedRectangle(Foreground, null, new Rect(5.6, 4, 4.6, 16), 1.5, 1.5);
                 dc.DrawRoundedRectangle(Foreground, null, new Rect(13.8, 4, 4.6, 16), 1.5, 1.5);
+                break;
+            case GlyphKind.AudioTrack:
+                // The frame of the subtitle icon with a sound wave in place of the lines of text. No note: Luma is not a music player.
+                dc.DrawRoundedRectangle(null, new Pen(Foreground, 1.4), new Rect(1.6, 3.9, 20.8, 16.2), 3.2, 3.2);
+                foreach (var (x, height) in new[] { (6.6, 4.4), (10.2, 10), (13.8, 7), (17.4, 4.4) }) dc.DrawRoundedRectangle(Foreground, null, new Rect(x - .8, 12 - height / 2, 1.6, height), .8, .8);
                 break;
             case GlyphKind.Previous or GlyphKind.Next:
                 if (Kind == GlyphKind.Previous) dc.PushTransform(new ScaleTransform(-1, 1, 12, 12));

@@ -149,7 +149,7 @@ public partial class MainWindow
         menu.IsOpen = true;
     }
     private static TMenu Fill<TMenu>(TMenu menu, IEnumerable<Control> items) where TMenu : ItemsControl { foreach (var item in items) menu.Items.Add(item); return menu; }
-    private static MenuItem Group(string text, string? icon, IEnumerable<Control> items)
+    private static MenuItem Group(string text, object? icon, IEnumerable<Control> items)
     {
         var group = Fill(Ui.Item(text, icon: icon), items);
         group.IsEnabled = group.Items.Count > 0;
@@ -209,7 +209,7 @@ public partial class MainWindow
         if (FrameButton.Visibility != Visibility.Visible) menu.Items.Add(CommandItem(Loc.T("One frame forward", "Ein Bild vor"), "\uE893", PlayerCommand.FrameForward, enabled: HasPicture));
         if (SpeedButton.Visibility != Visibility.Visible) menu.Items.Add(Group(Loc.T("Speed", "Geschwindigkeit"), "\uEC57", SpeedItems()));
         if (SubtitleButton.Visibility != Visibility.Visible) menu.Items.Add(Group(Loc.T("Subtitles", "Untertitel"), "\uED1E", SubtitleItems()));
-        if (AudioButton.Visibility != Visibility.Visible) menu.Items.Add(Group(Loc.T("Audio", "Ton"), "\uE8D6", AudioItems()));
+        if (AudioButton.Visibility != Visibility.Visible) menu.Items.Add(Group(Loc.T("Audio", "Ton"), Ui.AudioTrackIcon(), AudioItems()));
         if (MiniButton.Visibility != Visibility.Visible) menu.Items.Add(CommandItem(Loc.T("Mini player", "Mini-Player"), "\uEE49", PlayerCommand.MiniPlayer));
         if (menu.Items.Count > 0) menu.Items.Add(new Separator());
         return Fill(menu, [
@@ -236,7 +236,7 @@ public partial class MainWindow
             CommandItem(Loc.T("Next video", "Nächstes Video"), "\uE893", PlayerCommand.Next, enabled: NextButton.IsEnabled),
             CommandItem(Loc.T("Previous video", "Vorheriges Video"), "\uE892", PlayerCommand.Previous, enabled: PreviousButton.IsEnabled),
             new Separator(),
-            Group(Loc.T("Audio", "Ton"), "\uE8D6", AudioItems()),
+            Group(Loc.T("Audio", "Ton"), Ui.AudioTrackIcon(), AudioItems()),
             Group(Loc.T("Subtitles", "Untertitel"), "\uED1E", SubtitleItems()),
             Group(Loc.T("Picture", "Bild"), "\uE790", [AspectMenu(), CropMenu(), ZoomMenu(),
                 Ui.Item(Loc.T("Remove interlacing", "Zeilenflimmern entfernen"), () => { _features.Deinterlace = !_features.Deinterlace; (OpenPanel?.Body as AdjustPanel)?.Reload(); }, check: _features.Deinterlace),
