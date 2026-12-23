@@ -11,7 +11,7 @@
     <ApplicationIcon>Assets\Luma.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- The version people see. Raise it for every release; release.ps1 uses it. -->
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Product>Luma</Product>
     <Company>RoboDave21</Company>
     <Copyright>Copyright (c) 2026 RoboDave21</Copyright>

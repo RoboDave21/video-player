@@ -4,6 +4,8 @@
 
 ## 2.1.0
 
+Already installed? Luma offers this version when it starts. Otherwise download **Luma-win-Setup.exe** and run it; Windows warns about an unknown publisher because Luma is not signed: choose **More info → Run anyway**.
+
 - New: your own playlists, next to the folder list. Drop videos or whole folders on the **Playlist** tab or click the + next to a video, drag to reorder, undo, and save as an `.m3u8` file that VLC opens too. Luma also opens `.m3u` and `.xspf`.
 - An unsaved playlist is still there at the next start, saved ones are on the start screen, and a playlist goes on with the video you watched last.
 - Fixed: the arrow keys and other jumps had no effect in some .m2ts and .ts files, for example incomplete ones, and went to the wrong place in some .mpg and .vob files.

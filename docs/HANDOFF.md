@@ -19,7 +19,7 @@ The owner asked for a new design sized for 4K at 150 %, Explorer's sort order, a
 - **Nothing in the look of Windows:** the owner notices every foreign window. Menus, text field menus and lists are styled in `Themes/`; messages without the main window use `Controls/NoticeWindow`; updates run without the installer's own window. Only the file dialog belongs to Windows; it is dark when Windows is. The first installation shows `Assets/Luma.splash.png`, made by `--make-icon` as well.
 - **Language:** `Loc.T(english, german)` everywhere.
 
-## Playlists (after 2.0.0, for 2.1.0)
+## Playlists (since 2.1.0)
 
 The owner wanted the folder to stay the normal playlist, plus playlists of their own that are filled by dragging, saved as a file as in VLC, and easy to switch to. Decisions:
 
@@ -47,7 +47,7 @@ Accepted limits: internet addresses are kept but not played; a folder adds at mo
 
 **Silent start.** Windows remembers "muted" per program file. Muted test runs left the real app silent, so the first playback of a session switches the sound on.
 
-**Arrow keys without effect in an .m2ts file** (after 2.0.0). Transport and program streams store no length. VLC reads it from the last time stamps of the file and reports 0 when the end is damaged or was never written, as after an interrupted download. Luma refused every jump without a length. For some .mpg and .vob files VLC reports a wrong length and lands in the wrong place. `StreamLength` now measures these files itself and finds the place for a time, and `VideoClock` decides when to use that. Never read `MediaPlayer.Length`, `Time` or `Position` directly in the interface, and never make skipping depend on a known length. An incomplete file says so when it is opened and ends where its video data ends.
+**Arrow keys without effect in an .m2ts file** (2.0.0, fixed in 2.1.0). Transport and program streams store no length. VLC reads it from the last time stamps of the file and reports 0 when the end is damaged or was never written, as after an interrupted download. Luma refused every jump without a length. For some .mpg and .vob files VLC reports a wrong length and lands in the wrong place. `StreamLength` now measures these files itself and finds the place for a time, and `VideoClock` decides when to use that. Never read `MediaPlayer.Length`, `Time` or `Position` directly in the interface, and never make skipping depend on a known length. An incomplete file says so when it is opened and ends where its video data ends.
 
 **A lost drive looks like the end.** LibVLC reports `EndReached` when a network or USB drive disappears. An end far before the known length must not delete the bookmark or advance.
 
