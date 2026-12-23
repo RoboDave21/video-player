@@ -62,10 +62,13 @@ State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 
+Release 2.0.0 is public. Its installer was downloaded again and is identical to the tested build; a program posing as version 1.9.0 found and downloaded it from GitHub without signing in. Right after publishing it can take a minute until GitHub shows the new version.
+
 **Checked in the real window** (started as Explorer does, operated through Windows' accessibility interface): start with a file ten times, a second file handed to the running player, resume, fullscreen, mini player and back, folder list, folder repeat, settings, play/pause.
 
 **Not checked by hand yet:**
 
+- Installing 2.0.0 by double-click with the Windows warning, the default player button, and the first real update from 2.0.0 to a later version in the main window.
 - Real keys and mouse in this build: click into the fullscreen video, then arrows, Space and Escape; Alt+Tab; media keys; dragging the timeline or a maximized title bar.
 - Changing the sort in an open Explorer window while Luma runs, by real mouse. The automated checks cover reading it.
 - Monitors with different scaling, network shares, a drive that disappears, folders with hundreds of large files.
