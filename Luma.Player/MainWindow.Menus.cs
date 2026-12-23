@@ -108,7 +108,7 @@ public partial class MainWindow
     private void MuteClick(object sender, RoutedEventArgs e) => ToggleMute();
     private void MiniClick(object sender, RoutedEventArgs e) => ToggleMini();
     private void FullscreenClick(object sender, RoutedEventArgs e) => ToggleFullscreen();
-    private void LengthClick(object sender, RoutedEventArgs e) { _preferences.ShowRemaining = !_preferences.ShowRemaining; if (!_switching) ShowTime(_player.Time, _player.Length); }
+    private void LengthClick(object sender, RoutedEventArgs e) { _preferences.ShowRemaining = !_preferences.ShowRemaining; if (!_switching) ShowTime(_clock.Time, _clock.Length); }
     private void SpeedClick(object sender, RoutedEventArgs e) => OpenMenu(Fill(new ContextMenu(), SpeedItems()), SpeedButton);
     private void SubtitleClick(object sender, RoutedEventArgs e) => OpenMenu(Fill(new ContextMenu(), SubtitleItems()), SubtitleButton);
     private void AudioClick(object sender, RoutedEventArgs e) => OpenMenu(Fill(new ContextMenu(), AudioItems()), AudioButton);
@@ -177,7 +177,7 @@ public partial class MainWindow
     }
     private MenuItem ChapterMenu()
     {
-        long now = _switching ? 0 : _player.Time;
+        long now = _switching ? 0 : _clock.Time;
         var chapters = _switching ? [] : _features.Chapters;
         int current = chapters.ToList().FindLastIndex(c => c.StartMs <= now + 250);
         return Group(Loc.T("Chapters", "Kapitel"), "\uE8FD", chapters.Count < 2 ? [] : chapters.Select(c => { var item = Ui.Item(c.Name, () => { _features.GoToChapter(c.Index); Sought(c.StartMs); }, check: c.Index == current); item.InputGestureText = Ui.Time(c.StartMs); return item; }));
@@ -263,7 +263,7 @@ public partial class MainWindow
             case "adjust": panel = new(id, Loc.T("Sound and picture", "Ton und Bild"), new AdjustPanel(_features, tab), 400, ClosePanel); break;
             case "shortcuts": panel = new(id, Loc.T("Keyboard shortcuts", "Tastenkürzel"), new ShortcutsPanel(), 400, ClosePanel); break;
             case "info": panel = new(id, Loc.T("Media information", "Medieninformationen"), new MediaInfoPanel(MediaInfo()), 400, ClosePanel); break;
-            case "jump": panel = new(id, Loc.T("Jump to time", "Zu Zeitpunkt springen"), new JumpPanel(_player.Time, _player.Length, time => { SeekToTime(time); ClosePanel(); ShowPositionOsd(time, ""); }, ClosePanel), 330, ClosePanel); break;
+            case "jump": panel = new(id, Loc.T("Jump to time", "Zu Zeitpunkt springen"), new JumpPanel(_clock.Time, _clock.Length, time => { SeekToTime(time); ClosePanel(); ShowPositionOsd(time, ""); }, ClosePanel), 330, ClosePanel); break;
             case "settings":
                 panel = new(id, Loc.T("Settings", "Einstellungen"), new SettingsPanel(_preferences, AutomaticScale(), Library.AutoNext.IsChecked == true,
                     scale => { _preferences.UiScale = scale; Dispatcher.BeginInvoke(() => ApplyScale()); },

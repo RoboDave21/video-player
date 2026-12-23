@@ -13,6 +13,7 @@ public partial class MainWindow : Window
 {
     private readonly LibVLC _vlc;
     private readonly LibVLCSharp.Shared.MediaPlayer _player;
+    private readonly VideoClock _clock;
     private readonly PlaybackFeatures _features;
     private readonly SleepTimer _sleep = new();
     private readonly FolderWatcher _watcher = new();
@@ -51,7 +52,7 @@ public partial class MainWindow : Window
         if (_testing) _vlc.Log += (_, e) => { if (e.Message.Contains("using audio resampler module")) TestAudioResampler = e.Message; };
         _player = new LibVLCSharp.Shared.MediaPlayer(_vlc) { EnableKeyInput = false, EnableMouseInput = false };
         Video.MediaPlayer = _player;
-        _features = new PlaybackFeatures(_vlc, _player);
+        _features = new PlaybackFeatures(_vlc, _player, _clock = new(_player));
         if (_preferences.Equalizer is { Bands.Length: 10 } equalizer) _features.Equalizer = equalizer;
         _player.TimeChanged += (_, e) => Volatile.Write(ref _lastTime, e.Time);
         _player.EndReached += (_, _) => { int finished = Volatile.Read(ref _playRequest); Dispatcher.BeginInvoke(() => { if (finished == _playRequest) PlaybackEnded(); }); };
@@ -93,7 +94,7 @@ public partial class MainWindow : Window
         }
         Seek.Hovered += ShowSeekBubble;
         // Keyboard and accessibility tools change the value directly instead of dragging.
-        Seek.ValueChanged += (_, e) => { if (!_syncing && !_seeking && !_switching && _player.IsSeekable) { _player.Position = (float)Math.Min(e.NewValue, .99999); Sought((long)(e.NewValue * _player.Length)); } };
+        Seek.ValueChanged += (_, e) => { if (!_syncing && !_seeking && !_switching && _clock.CanSeek) { Sought(_clock.SeekTo(e.NewValue)); } };
         SeekBubble.CustomPopupPlacementCallback = (popup, target, _) => [new(new Point(target.Width * _bubbleRatio - popup.Width / 2, -popup.Height - 8), System.Windows.Controls.Primitives.PopupPrimaryAxis.Horizontal)];
         Library.Chosen += index => { if (index != _index || _ended || _interrupted) PlayIndex(index); };
         Library.SortChosen += order => { _preferences.Sort = order; _ = RefreshFolder(true); };

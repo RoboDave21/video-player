@@ -320,7 +320,7 @@ public partial class MainWindow
         Controls.IsHitTestVisible = FullscreenChrome.IsHitTestVisible = !(_fullscreen && hidden);
         MiniChrome.IsHitTestVisible = !hidden;
         VideoOverlay.Cursor = Video.Cursor = _fullscreen && hidden ? Cursors.None : Cursors.Arrow;
-        if (hidden) SeekBubble.IsOpen = false; else if (!_switching && _index >= 0) UpdateBar(_player.Length, _player.IsSeekable);
+        if (hidden) SeekBubble.IsOpen = false; else if (!_switching && _index >= 0) UpdateBar(_clock.Length, _clock.CanSeek);
     }
     private void RevealControls() { _lastMovement = DateTime.UtcNow; if (_fullscreen || _mini || _controlsHidden) SetControlsHidden(false); }
 

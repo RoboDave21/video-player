@@ -130,22 +130,43 @@ public partial class MainWindow
         {
             if (request != _playRequest || _closing) return; // a newer choice is already waiting
             // Stop() waits for the file to close; on a slow drive that would freeze the window.
-            var stamp = await Task.Run(() => { if (_player.State is not VLCState.NothingSpecial and not VLCState.Stopped) _player.Stop(); return FileStamp.Of(path); });
+            var (stamp, reading) = await Task.Run(() =>
+            {
+                if (_player.State is not VLCState.NothingSpecial and not VLCState.Stopped) _player.Stop();
+                var file = FileStamp.Of(path);
+                var length = Task.Run(() => StreamLength.Read(path));
+                length.Wait(1500); // a few milliseconds; a slow drive must not hold up the start
+                return (file, length);
+            });
             if (request != _playRequest || _closing) return;
             _stamp = stamp;
+            UseMeasured(reading.IsCompleted ? reading.Result : null);
             _pendingResume = interruptedAt > 2000 ? interruptedAt : fromStart || !_preferences.Resume ? 0 : _preferences.ResumeTime(path, stamp);
             (_lastTime, _lastLength, _soughtTo) = (0, 0, 0);
             // Without its native surface VLC opens a window of its own; right after start-up the surface may not exist yet.
             for (int i = 0; i < 300 && _player.Hwnd == 0; i++) await Task.Delay(10);
             if (request != _playRequest || _closing) return;
             using var media = new Media(_vlc, path, FromType.FromPath);
+            // Otherwise VLC would read through the empty rest of the file before it reports the end.
+            if (_measured is { Cut: true }) media.AddOption(":stop-time=" + (_measured.Ms / 1000d).ToString("0.###", CultureInfo.InvariantCulture));
             if (_player.Hwnd == 0 || !_player.Play(media)) ShowStatus(Loc.T("This video could not be opened. You can still try the next one.", "Dieses Video konnte nicht geöffnet werden. Das nächste lässt sich trotzdem abspielen."));
             _player.Volume = (int)Volume.Value;
             _switching = false;
             _features.MediaChanged(path);
-            _preview?.SetMedia(path);
+            _preview?.SetMedia(path, _measured);
+            if (_measured is { Cut: true }) ShowStatus(Loc.T($"This file is incomplete. The video ends at {Ui.Time(_measured.Ms)}.", $"Diese Datei ist unvollständig. Das Video endet bei {Ui.Time(_measured.Ms)}."));
+            if (!reading.IsCompleted) _ = UseLate(reading, request);
         }
         finally { _transport.Release(); }
+    }
+    private StreamLength? _measured;
+    private void UseMeasured(StreamLength? length) { _measured = length; _clock.Reset(length); }
+    private async Task UseLate(Task<StreamLength?> reading, int request)
+    {
+        var length = await reading;
+        if (request != _playRequest || _closing) return;
+        UseMeasured(length);
+        _preview?.SetMedia(_currentPath, length);
     }
     private void ShowPlayingState()
     {
@@ -176,7 +197,7 @@ public partial class MainWindow
         _features.Suspend();
         Library.SetSorting(false);
         _watcher.Watch(null);
-        _preview?.SetMedia(null);
+        _preview?.SetMedia(null, null);
         ClosePanel();
         UpdateTitles();
         UpdateLayoutState();
@@ -222,13 +243,13 @@ public partial class MainWindow
     private void RememberPosition()
     {
         if (_currentPath is null || _switching || _interrupted || _pendingResume != 0) return;
-        _preferences.Remember(_currentPath, _stamp, _player.Time, _player.Length, _ended);
+        _preferences.Remember(_currentPath, _stamp, _clock.Time, _clock.Length, _ended);
     }
     private void Restart()
     {
         _pendingResume = 0;
         if (_currentPath is not null) _preferences.Positions.Remove(_currentPath);
-        if (!_switching && _player.IsSeekable) _player.Time = 0;
+        if (!_switching && _clock.CanSeek) _clock.Seek(0);
         HideStatus();
     }
     internal bool Navigate(int direction)
@@ -260,22 +281,20 @@ public partial class MainWindow
     // ---- Position ----
     internal bool SkipSeconds(int seconds)
     {
-        if (_index < 0 || _switching || !_player.IsSeekable) return false;
-        return SeekToTime(_player.Time + seconds * 1000L);
+        if (_index < 0 || _switching || !_clock.CanSeek) return false;
+        return SeekToTime(_clock.Time + seconds * 1000L);
     }
     internal bool SeekToTime(long time)
     {
-        if (_index < 0 || _switching || !_player.IsSeekable) return false;
+        if (_index < 0 || _switching || !_clock.CanSeek) return false;
         _pendingResume = 0;
-        time = Math.Clamp(time, 0, Math.Max(0, _player.Length - 1));
-        _player.Time = time;
-        Sought(time);
+        Sought(_clock.Seek(time));
         return true;
     }
     private void Sought(long time) => (_soughtTo, _soughtAt) = (time, DateTime.UtcNow);
     internal void BeginScrub()
     {
-        if (_switching || !_player.IsSeekable) return;
+        if (_switching || !_clock.CanSeek) return;
         _seeking = true;
         _pendingResume = 0;
         _resumeAfterScrub = _player.IsPlaying;
@@ -289,17 +308,16 @@ public partial class MainWindow
         SetSeek(position);
         if ((DateTime.UtcNow - _lastScrubSeek).TotalMilliseconds >= 80)
         {
-            _player.Position = (float)Math.Min(Seek.Value, .99999);
+            _clock.SeekTo(Seek.Value);
             _lastScrubSeek = DateTime.UtcNow;
         }
-        ShowTime((long)(Seek.Value * _player.Length), _player.Length);
+        ShowTime((long)(Seek.Value * _clock.Length), _clock.Length);
     }
     internal void EndScrub()
     {
         if (!_seeking) return;
         _seeking = false;
-        _player.Position = (float)Math.Min(Seek.Value, .99999);
-        Sought((long)(Seek.Value * _player.Length));
+        Sought(_clock.SeekTo(Seek.Value));
         _scrubHoldUntil = DateTime.UtcNow.AddMilliseconds(600);
         if (_resumeAfterScrub) _player.SetPause(false);
         RevealControls();
@@ -371,17 +389,18 @@ public partial class MainWindow
             _pendingSubtitle = default;
             if (subtitle is not null && video == _currentPath) AddSubtitle(subtitle, video);
         }
-        long length = _player.Length;
-        if (length > 0) _lastLength = length;
-        bool seekable = _player.IsSeekable;
+        _clock.Tick();
+        long length = _clock.Length, known = _clock.KnownLength;
+        if (known > 0) _lastLength = known;
+        bool seekable = _clock.CanSeek;
         if (_infoStale && playing && length > 0) { _infoStale = false; if (OpenPanel?.Id == "info") ShowPanel("info"); }
         if (_pendingResume > 0 && seekable && length > 0)
         {
             long resume = _pendingResume;
             _pendingResume = 0;
-            if (resume < length - 2000)
+            if (known <= 0 || resume < known - 2000)
             {
-                _player.Time = resume;
+                _clock.Seek(resume);
                 Sought(resume);
                 ShowStatus(Loc.T("Resumed at ", "Weiter bei ") + Ui.Time(resume), Loc.T("Start over", "Von vorn"), Restart);
             }
@@ -405,8 +424,8 @@ public partial class MainWindow
         if (_interrupted) { SetSeek(_lastLength > 0 ? (double)_lastTime / _lastLength : 0); ShowTime(_lastTime, _lastLength); return; }
         if (!_seeking)
         {
-            if (DateTime.UtcNow >= _scrubHoldUntil) SetSeek(_ended ? 1 : _player.Position);
-            ShowTime(_ended ? length : _player.Time, length);
+            if (DateTime.UtcNow >= _scrubHoldUntil) SetSeek(_ended ? 1 : _clock.Position);
+            ShowTime(_ended ? length : _clock.Time, length);
         }
         if (length <= 0) return;
         var chapters = _features.Chapters;

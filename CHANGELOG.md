@@ -2,6 +2,11 @@
 
 `release.ps1` uses the section of a version as the text of its GitHub release.
 
+## 2.1.0
+
+- Fixed: the arrow keys and other jumps had no effect in some .m2ts and .ts files, for example incomplete ones, and went to the wrong place in some .mpg and .vob files.
+- An incomplete video file now says so and shows where it ends.
+
 ## 2.0.0
 
 Download **Luma-win-Setup.exe** and run it. Windows warns about an unknown publisher because Luma is not signed: choose **More info → Run anyway**.

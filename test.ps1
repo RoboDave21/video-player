@@ -49,7 +49,7 @@ function Complete-Group($items) {
     }
 }
 # Independent groups at the same time. "window" shows its window on the screen and needs the focus, so it runs alone afterwards.
-$parallel = @('playback', 'library', 'repeat', 'features', 'panels', 'keyboard') | Where-Object { -not $Only -or $Only -contains $_ }
+$parallel = @('playback', 'library', 'repeat', 'features', 'panels', 'keyboard', 'formats') | Where-Object { -not $Only -or $Only -contains $_ }
 $single = @('window') | Where-Object { -not $Only -or $Only -contains $_ }
 if ($parallel) { Complete-Group @($parallel | ForEach-Object { Start-Group $_ }) }
 foreach ($group in $single) { Complete-Group @(Start-Group $group) }

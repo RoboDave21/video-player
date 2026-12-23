@@ -16,12 +16,13 @@ public sealed class SeekPreview : IDisposable
 {
     private const int MaxWidth = 320, MaxHeight = 320, CacheSize = 80;
     private const int AnswerTimeoutMs = 2500, FrameTimeoutMs = 8000, IdleMs = 3000, ThrottleMs = 100;
-    private sealed record Request(string Path, int Generation, long TimeMs, TaskCompletionSource<BitmapSource?> Result);
+    private sealed record Request(string Path, StreamLength? Measured, int Generation, long TimeMs, TaskCompletionSource<BitmapSource?> Result);
 
     private readonly object _gate = new();
     private readonly Thread _worker;
     private Request? _pending;
     private string? _path;
+    private StreamLength? _measured;
     private volatile int _generation;
     private volatile bool _disposed;
 
@@ -59,12 +60,12 @@ public sealed class SeekPreview : IDisposable
     }
 
     /// <summary>Only remembers the file. Null closes the current one.</summary>
-    public void SetMedia(string? path)
+    public void SetMedia(string? path, StreamLength? measured)
     {
         lock (_gate)
         {
-            if (_disposed || path == _path) return;
-            _path = path;
+            if (_disposed || (path == _path && measured == _measured)) return;
+            (_path, _measured) = (path, measured);
             _generation++;
             _pending?.Result.TrySetResult(null);
             _pending = null;
@@ -83,7 +84,7 @@ public sealed class SeekPreview : IDisposable
         {
             if (_disposed || _path is null) return Task.FromResult<BitmapSource?>(null);
             _pending?.Result.TrySetResult(null);
-            _pending = new(_path, _generation, Math.Max(0, timeMs), result);
+            _pending = new(_path, _measured, _generation, Math.Max(0, timeMs), result);
             Monitor.PulseAll(_gate);
         }
         return Limit(result, ct);
@@ -143,7 +144,8 @@ public sealed class SeekPreview : IDisposable
     {
         long time = request.TimeMs;
         if (_player is { State: VLCState.Ended or VLCState.Error or VLCState.Stopped }) Close();
-        if (_player is { Length: > 0 } known) time = Math.Min(time, Math.Max(0, known.Length - 500));
+        if (request.Measured is { } length) time = Math.Min(time, Math.Max(0, length.Ms - 1000));
+        else if (_player is { Length: > 0 } known) time = Math.Min(time, Math.Max(0, known.Length - 500));
         byte[]? previous;
         int seen;
         lock (_frameGate) { previous = _frame; seen = _frameCount; _bufferedAt = 0; }
@@ -157,16 +159,20 @@ public sealed class SeekPreview : IDisposable
             player.SetVideoCallbacks(_lock, null, _display);
             player.Buffering += OnBuffering;
             // One decoder thread: with several, the decoder wants more frames than a paused player reads and a seek would never show a picture.
+            // VLC may miss times in these files, so start at the beginning and go to the place in the file.
+            bool byPlace = request.Measured is { Program: true } or { Cut: true };
             using var media = new Media(_vlc, request.Path, FromType.FromPath, ":no-audio", ":no-spu", ":no-sub-autodetect-file", ":input-fast-seek", ":avcodec-threads=1",
-                ":file-caching=400", ":network-caching=400", ":start-time=" + (time / 1000.0).ToString("0.###", CultureInfo.InvariantCulture));
+                ":file-caching=400", ":network-caching=400", ":start-time=" + (byPlace ? 0 : time / 1000.0).ToString("0.###", CultureInfo.InvariantCulture));
             if (!player.Play(media)) return null;
             var first = WaitForFrame(request, previous, seen);
             // Starting paused would not deliver a picture. Paused, every seek shows exactly one new picture.
             player.SetPause(true);
             for (int i = 0; i < 50 && player.State == VLCState.Playing; i++) Thread.Sleep(10);
-            return first;
+            if (!byPlace || first is null) return first;
+            lock (_frameGate) { previous = _frame; seen = _frameCount; _bufferedAt = 0; }
         }
-        _player.Time = time;
+        if (VideoClock.Distrust(_player, request.Measured) && request.Measured!.PlaceOf(time) is { } place) _player.Position = (float)place;
+        else _player.Time = time;
         return WaitForFrame(request, previous, seen);
     }
     private BitmapSource? WaitForFrame(Request request, byte[]? previous, int seen)

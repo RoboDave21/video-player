@@ -18,7 +18,7 @@ namespace Luma;
 /// </summary>
 internal sealed class SmokeTest(MainWindow window, string folder, string reportPath)
 {
-    internal static readonly string[] Groups = ["playback", "library", "repeat", "features", "panels", "window", "keyboard"];
+    internal static readonly string[] Groups = ["playback", "library", "repeat", "features", "panels", "window", "keyboard", "formats"];
     private readonly List<string> _results = [];
     public static async Task Run(MainWindow window, string folder, string reportPath, string? group)
     {
@@ -32,7 +32,7 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
                 await (name switch
                 {
                     "playback" => test.Playback(), "library" => test.Library(), "repeat" => test.Repeat(), "features" => test.Features(),
-                    "panels" => test.Panels(), "window" => test.WindowStates(), "keyboard" => test.KeyboardInput(), _ => throw new ArgumentException("Unknown group " + name)
+                    "panels" => test.Panels(), "window" => test.WindowStates(), "keyboard" => test.KeyboardInput(), "formats" => test.Formats(), _ => throw new ArgumentException("Unknown group " + name)
                 });
                 test._results.Add($"GROUP {name} PASSED");
             }
@@ -615,6 +615,58 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
         menu.IsOpen = false;
         box.Text = "";
     }
+    // ---- Skipping in every format ----
+    private async Task Formats()
+    {
+        await Open("Episode 1.mp4");
+        var files = await FormatFixtures.Create(Path.Combine(folder, "Episode 1.mp4"), Path.Combine(Path.GetDirectoryName(ReportPath)!, "formats"));
+        window.TestPreferences.Resume = false;
+        var problems = new List<string>();
+        foreach (var file in files.Prepend(Path.Combine(folder, "Episode 1.mp4")))
+        {
+            string name = Path.GetFileName(file);
+            bool half = name.Contains("half");
+            await window.OpenVideo(file);
+            Player.Mute = true;
+            await WaitFor(() => !window.IsSwitching && Player.IsPlaying && Player.IsSeekable && Player.Time is > 1500 and < 9000, $"{name} plays");
+            var clock = window.TestClock;
+            async Task Expect(string what, long target, long tolerance)
+            {
+                var end = DateTime.UtcNow.AddSeconds(4);
+                long near = long.MaxValue;
+                while (DateTime.UtcNow < end && near > tolerance) { await Task.Delay(60); near = Math.Min(near, Math.Abs(clock.Time - target)); }
+                // It must also go on from there.
+                long at = clock.Time;
+                await WaitFor(() => clock.Time > at && clock.Time < at + 4000, $"{name}: goes on after {what}");
+                if (near <= tolerance) _results.Add($"PASS {name}: {what}"); else problems.Add($"{name}: {what} wanted {target} missed by {near}, length {clock.Length} (VLC {Player.Length})");
+            }
+            long from = clock.Time;
+            await Press(Key.Right);
+            await Expect("Right skips 10 seconds", from + 10000, 3000);
+            from = clock.Time;
+            await Press(Key.Right, ModifierKeys.Shift);
+            await Expect("Shift+Right skips 3 seconds", from + 3000, 1800);
+            from = clock.Time;
+            if (half) { window.SeekToTime(from = 14000); await Task.Delay(700); from = clock.Time; }
+            await Press(Key.Left);
+            await Expect("Left goes back 10 seconds", from - 10000, 3000);
+            bool guess = name.StartsWith("no length");
+            bool cut = name.Contains("cut");
+            if (!guess) Check(half ? clock.Length is > 15000 and < 30000 : Math.Abs(clock.Length - (cut ? 34000 : 40000)) < 4000, $"{name}: length is right ({clock.Length} ms)");
+            await Press(Key.D5);
+            if (guess) await WaitFor(() => Math.Abs(Player.Position - .5) < .08, $"{name}: 5 jumps to the middle"); else await Expect("5 jumps to the middle", clock.Length / 2, 3500);
+            window.BeginScrub(); window.ScrubTo(.25); window.EndScrub();
+            if (guess) await WaitFor(() => Math.Abs(Player.Position - .25) < .08, $"{name}: Dragging the timeline"); else await Expect("Dragging the timeline", clock.Length / 4, 3500);
+            Check(guess || Math.Abs(window.Seek.Value - (double)clock.Time / clock.Length) < .12, $"{name}: the timeline shows the place");
+            if (!cut) continue;
+            Check(window.StatusLabel.Text.Contains(Ui.Time(clock.Length)), "An incomplete file is explained");
+            window.SeekToTime(long.MaxValue);
+            await WaitFor(() => window.TestEnded || !window.IsSwitching && !string.Equals(window.Files[window.CurrentIndex].Path, file, StringComparison.OrdinalIgnoreCase), "An incomplete file ends properly");
+            Check(!window.Interrupted, "Its end is not mistaken for a lost drive");
+        }
+        Check(problems.Count == 0, "Skipping works in every format" + string.Concat(problems.Select(p => "\n  " + p)));
+    }
+
     // ---- Updates ----
     private sealed class FakeUpdates : IUpdateService
     {

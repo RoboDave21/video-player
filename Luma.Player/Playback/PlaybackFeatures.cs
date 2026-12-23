@@ -13,6 +13,7 @@ public sealed class PlaybackFeatures : IDisposable
     private const long MinimumLoopMs = 500, EndMarginMs = 250;
     private readonly LibVLC _vlc;
     private readonly MediaPlayer _player;
+    private readonly VideoClock _clock;
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private readonly DispatcherTimer _loopTimer = new(DispatcherPriority.Send);
     private volatile bool _inputChanged = true, _videoChanged = true, _suspended, _disposed;
@@ -24,8 +25,9 @@ public sealed class PlaybackFeatures : IDisposable
     private EqualizerSettings _equalizer = EqualizerSettings.Off;
     private Task _snapshot = Task.CompletedTask;
 
-    public PlaybackFeatures(LibVLC vlc, MediaPlayer player)
+    public PlaybackFeatures(LibVLC vlc, MediaPlayer player, VideoClock clock)
     {
+        _clock = clock;
         _vlc = vlc;
         _player = player;
         _player.Playing += OnPlaying;
@@ -212,8 +214,8 @@ public sealed class PlaybackFeatures : IDisposable
     public LoopState CycleLoop()
     {
         if (LoopB is not null) { ClearLoop(); return LoopState.Off; }
-        if (!HasInput || !_player.IsSeekable) { ClearLoop(); return LoopState.Off; }
-        long now = Math.Max(0, _player.Time), length = _player.Length;
+        if (!HasInput || !_clock.CanSeek) { ClearLoop(); return LoopState.Off; }
+        long now = _clock.Time, length = _clock.Length;
         if (LoopA is not { } a) { LoopA = now; return LoopState.WaitingForB; }
         var (start, end) = now < a ? (now, a) : (a, now);
         if (end - start < MinimumLoopMs) end = start + MinimumLoopMs;
@@ -221,16 +223,16 @@ public sealed class PlaybackFeatures : IDisposable
         LoopA = start;
         LoopB = end;
         _jumpFrom = -1;
-        if (_player.IsPlaying) RunLoop(); else if (now >= LoopEnd(start, end)) _player.Time = start;
+        if (_player.IsPlaying) RunLoop(); else if (now >= LoopEnd(start, end)) _clock.Seek(start);
         return LoopState.Active;
     }
     public void ClearLoop() { LoopA = LoopB = null; _loopTimer.Stop(); }
     // Once the end is reached the file is closed and cannot be sought any more, so stop short of it.
-    private long LoopEnd(long a, long b) => _player.Length is > 0 and var length ? Math.Max(a + 100, Math.Min(b, length - (long)(EndMarginMs * Math.Max(1, _player.Rate)))) : b;
+    private long LoopEnd(long a, long b) => _clock.Length is > 0 and var length ? Math.Max(a + 100, Math.Min(b, length - (long)(EndMarginMs * Math.Max(1, _player.Rate)))) : b;
     private void RunLoop()
     {
         if (Idle || LoopA is not { } a || LoopB is not { } b || !_player.IsPlaying) { _clockTime = -1; return; }
-        long time = _player.Time, now = Stopwatch.GetTimestamp();
+        long time = _clock.Time, now = Stopwatch.GetTimestamp();
         // LibVLC only updates its time a few times per second, so continue it with our own clock.
         if (time != _clockTime) { _clockTime = time; _clockStamp = now; }
         float rate = Math.Max(.1f, _player.Rate);
@@ -246,7 +248,7 @@ public sealed class PlaybackFeatures : IDisposable
         {
             (_jumpStamp, _jumpFrom) = (now, time);
             _clockTime = -1;
-            _player.Time = a;
+            _clock.Seek(a);
         }
         else if (wait < 300) { _loopTimer.Interval = TimeSpan.FromMilliseconds(wait); _loopTimer.Start(); }
     }
@@ -270,14 +272,14 @@ public sealed class PlaybackFeatures : IDisposable
     public void GoToChapter(int index)
     {
         var chapters = Chapters;
-        if (index >= 0 && index < chapters.Count && HasInput && _player.IsSeekable) _player.Time = chapters[index].StartMs;
+        if (index >= 0 && index < chapters.Count && HasInput && _clock.CanSeek) _clock.Seek(chapters[index].StartMs);
     }
     /// <summary>Backwards first returns to the start of the current chapter, like the previous button of a music player.</summary>
     public void StepChapter(int direction)
     {
         var chapters = Chapters;
         if (Idle || chapters.Count == 0 || direction == 0) return;
-        long time = _player.Time;
+        long time = _clock.Time;
         int target = direction > 0 ? chapters.ToList().FindIndex(c => c.StartMs > time + 250) : Math.Max(0, chapters.ToList().FindLastIndex(c => c.StartMs < time - 3000));
         if (target >= 0) GoToChapter(target);
     }
@@ -387,7 +389,7 @@ public sealed class PlaybackFeatures : IDisposable
     {
         if (Idle || _path is null) return [];
         using var media = _player.Media;
-        return MediaDetails.Describe(_path, media, _player.Length, _player.Fps, size);
+        return MediaDetails.Describe(_path, media, _clock.Length, _player.Fps, size);
     }
 
     public void Dispose()

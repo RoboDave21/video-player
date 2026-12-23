@@ -27,7 +27,7 @@ public static class ShellThumbnails { public static Task<BitmapSource?> GetAsync
 
 ```csharp
 public sealed class PlaybackFeatures : IDisposable {      // UI thread only
-    public PlaybackFeatures(LibVLC vlc, MediaPlayer player);
+    public PlaybackFeatures(LibVLC vlc, MediaPlayer player, VideoClock clock);
     public void MediaChanged(string path);                // reset per-file state, reapply persistent state (EQ, picture) when playing
     public void Tick();                                   // every 250 ms from the UI timer; drives the A-B loop
     public long AudioDelayMs { get; set; }  public long SubtitleDelayMs { get; set; }
@@ -53,6 +53,8 @@ public sealed class SeekPreview : IDisposable {           // small frame for hov
 }
 public sealed class SleepTimer { public event Action? Elapsed; public TimeSpan? Remaining { get; } public bool AtEndOfVideo { get; set; } public void Start(TimeSpan? time); }
 ```
+
+`VideoClock` is the only source for length, position and jumps of the current video; `StreamLength` helps it with formats that store no length. See "Arrow keys without effect" in HANDOFF.md.
 
 ## C. Input: `Input/*`
 

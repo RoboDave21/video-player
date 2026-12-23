@@ -45,8 +45,9 @@ public partial class MainWindow
             case PlayerCommand.JumpToTime: if (!CanSeek) return false; TogglePanel("jump"); return true;
             case >= PlayerCommand.SeekPercent0 and <= PlayerCommand.SeekPercent9:
                 if (!CanSeek) return false;
-                long target = _player.Length * (command - PlayerCommand.SeekPercent0) / 10;
-                SeekToTime(target);
+                _pendingResume = 0;
+                long target = _clock.SeekTo((command - PlayerCommand.SeekPercent0) / 10d);
+                Sought(target);
                 ShowPositionOsd(target, "");
                 return true;
             case PlayerCommand.FrameForward: return StepFrame();
@@ -73,7 +74,10 @@ public partial class MainWindow
             default: return false;
         }
     }
-    private bool CanSeek => _index >= 0 && !_switching && _player.IsSeekable && _player.Length > 0;
+    /// <summary>For everything that needs a place on the timeline.</summary>
+    private bool CanSeek => _index >= 0 && !_switching && _clock.CanSeek && _clock.Length > 0;
+    /// <summary>Skipping must also work when the length is unknown.</summary>
+    private bool CanSkip => _index >= 0 && !_switching && _clock.CanSeek;
     private bool ResumeLatest() { _ = OpenVideo(Welcome.RecentPaths[0]); return true; }
     /// <summary>Escape closes one thing at a time, the topmost first.</summary>
     private bool Escape()
@@ -91,16 +95,16 @@ public partial class MainWindow
     }
     private bool Skip(int seconds)
     {
-        if (!CanSeek) return false;
-        long target = Math.Clamp(_player.Time + seconds * 1000L, 0, Math.Max(0, _player.Length - 1));
+        if (!CanSkip) return false;
         SkipSeconds(seconds);
+        long target = _soughtTo;
         ShowPositionOsd(target, seconds % 60 == 0 ? $"{(seconds > 0 ? "+" : "−")}1 min   " : $"{(seconds > 0 ? "+" : "−")}{Math.Abs(seconds)} s   ");
         return true;
     }
     /// <summary>Only where the docked timeline does not already show the same.</summary>
     private void ShowPositionOsd(long target, string prefix)
     {
-        if (_fullscreen || _mini) ShowOsd("\uE916", $"{prefix}{Ui.Time(target)} / {Ui.Time(_player.Length)}", (double)target / Math.Max(1, _player.Length));
+        if (_fullscreen || _mini) ShowOsd("\uE916", $"{prefix}{Ui.Time(target)} / {Ui.Time(_clock.Length)}", Math.Min(1, (double)target / Math.Max(1, _clock.Length)));
     }
     private bool SpeedOsd(bool done) { if (done) ShowOsd("\uEC57", SpeedLabel(_speed)); return done; }
     private bool CycleTrack(bool audio)
@@ -128,7 +132,7 @@ public partial class MainWindow
         if (!CanSeek) return false;
         var chapters = _features.Chapters;
         if (chapters.Count < 2) { ShowOsd("\uE8FD", Loc.T("No chapters", "Keine Kapitel")); return true; }
-        long before = _player.Time;
+        long before = _clock.Time;
         _features.StepChapter(direction);
         // The player reports the new time a moment later, so name the chapter the step leads to.
         var target = direction > 0 ? chapters.FirstOrDefault(c => c.StartMs > before + 250) ?? chapters[^1] : chapters.LastOrDefault(c => c.StartMs < before - 3000) ?? chapters[0];
@@ -138,7 +142,7 @@ public partial class MainWindow
     }
     internal bool CycleLoop()
     {
-        if (!CanSeek) return false;
+        if (!CanSkip) return false;
         var state = _features.CycleLoop();
         ShowOsd("\uE8EE", state switch
         {
@@ -146,7 +150,7 @@ public partial class MainWindow
             LoopState.Active => Loc.T($"Repeats {Ui.Time(_features.LoopA ?? 0)} – {Ui.Time(_features.LoopB ?? 0)}", $"Wiederholt {Ui.Time(_features.LoopA ?? 0)} – {Ui.Time(_features.LoopB ?? 0)}"),
             _ => Loc.T("Section repeat off", "Abschnitt nicht mehr wiederholen")
         });
-        UpdateBar(_player.Length, true);
+        UpdateBar(_clock.Length, true);
         return true;
     }
     private void CycleFormat(bool aspect)
@@ -237,7 +241,7 @@ public partial class MainWindow
             _bubbleShown = -1;
             return;
         }
-        long length = _player.Length, time = (long)(p * length);
+        long length = _clock.Length, time = (long)(p * length);
         BubbleTime.Text = Ui.Time(time);
         var chapter = _features.Chapters is { Count: > 1 } chapters ? chapters.LastOrDefault(c => c.StartMs <= time) : null;
         BubbleChapter.Text = chapter?.Name;
@@ -249,7 +253,7 @@ public partial class MainWindow
         _bubbleShown = p;
         // One token until the pointer leaves: SeekPreview drops outdated requests itself. Cancelling on every move would show no picture until the pointer rests.
         var request = _bubbleRequest ??= new CancellationTokenSource();
-        if (_preview is null) { _preview = new SeekPreview(_vlc); _preview.SetMedia(_currentPath); }
+        if (_preview is null) { _preview = new SeekPreview(_vlc); _preview.SetMedia(_currentPath, _measured); }
         BitmapSource? frame = null;
         try { frame = await _preview.GetFrameAsync(time, request.Token); } catch (OperationCanceledException) { }
         if (frame is not null && SeekBubble.IsOpen && !request.IsCancellationRequested) BubbleFrame.Background = new System.Windows.Media.ImageBrush(frame) { Stretch = System.Windows.Media.Stretch.Uniform };

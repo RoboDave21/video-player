@@ -26,5 +26,7 @@ public partial class MainWindow
     internal double TestVideoAspect() => VideoAspect();
     internal void TestUnmuteOnPlay() => _unmuteOnPlay = true;
     internal void TestUpdates(Updater updater) { _updater.Changed -= ShowUpdateState; StartUpdates(updater); }
+    internal VideoClock TestClock => _clock;
+    internal bool TestEnded => _ended;
     internal bool Interrupted => _interrupted;
 }

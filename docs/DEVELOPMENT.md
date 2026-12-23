@@ -36,7 +36,7 @@ After building, supply your own MP4 with audio, over 30 seconds long, with visib
 .\test.ps1 -SampleVideo 'C:\path\to\sample.mp4'
 ```
 
-The script copies the sample into isolated fixture folders under test-output/run-<id> and starts the real player once per test group. Independent groups run at the same time in windows outside the visible screen; the `window` group shows its window and needs the focus, so it runs alone at the end. `-Only playback,library` runs selected groups. Put a `features.mkv` with chapters, two audio tracks and a subtitle next to the sample to include those checks. Personal settings are not touched. Outputs and samples are excluded from Git.
+The script copies the sample into isolated fixture folders under test-output/run-<id> and starts the real player once per test group. Independent groups run at the same time in windows outside the visible screen; the `formats` group creates its own test videos; the `window` group shows its window and needs the focus, so it runs alone at the end. `-Only playback,library` runs selected groups. Put a `features.mkv` with chapters, two audio tracks and a subtitle next to the sample to include those checks. Personal settings are not touched. Outputs and samples are excluded from Git.
 
 For design work, `Luma.exe --ui-shots <folder with at least 3 videos> <output folder> [4k|hd|min|en]` saves a picture of every window state at 150 %, without showing the window.
 

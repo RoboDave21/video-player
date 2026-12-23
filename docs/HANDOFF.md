@@ -33,6 +33,8 @@ The owner asked for a new design sized for 4K at 150 %, Explorer's sort order, a
 
 **Silent start.** Windows remembers "muted" per program file. Muted test runs left the real app silent, so the first playback of a session switches the sound on.
 
+**Arrow keys without effect in an .m2ts file** (after 2.0.0). Transport and program streams store no length. VLC reads it from the last time stamps of the file and reports 0 when the end is damaged or was never written, as after an interrupted download. Luma refused every jump without a length. For some .mpg and .vob files VLC reports a wrong length and lands in the wrong place. `StreamLength` now measures these files itself and finds the place for a time, and `VideoClock` decides when to use that. Never read `MediaPlayer.Length`, `Time` or `Position` directly in the interface, and never make skipping depend on a known length. An incomplete file says so when it is opened and ends where its video data ends.
+
 **A lost drive looks like the end.** LibVLC reports `EndReached` when a network or USB drive disappears. An end far before the known length must not delete the bookmark or advance.
 
 **`Stop()` and most setters can block** while a slow file closes. Stopping runs in the background, `_switching` is true meanwhile, and nothing else may touch the player.
@@ -58,11 +60,13 @@ Luma is public under the MIT license. Installed copies update from GitHub releas
 
 State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
-**Automated:** `test.ps1` passes all 386 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
+**Automated:** `test.ps1` passes all 560 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 
 Release 2.0.0 is public. Its installer was downloaded again and is identical to the tested build; a program posing as version 1.9.0 found and downloaded it from GitHub without signing in. Right after publishing it can take a minute until GitHub shows the new version.
+
+The `formats` group converts the sample into ts, m2ts, mpg, vob, avi, wmv, mkv, mov and flv, cuts copies off, and checks skipping by key and by dragging in each of them. The changed length and seek code was also checked against a real 13 GB .m2ts whose last tenth is missing, in a small program outside Luma. WebM is not covered, because the shipped engine has no encoder for it. The crash at the end of a video with `--vout=dummy` is a VLC problem of that output only; Luma does not use it.
 
 **Checked in the real window** (started as Explorer does, operated through Windows' accessibility interface): start with a file ten times, a second file handed to the running player, resume, fullscreen, mini player and back, folder list, folder repeat, settings, play/pause.
 
