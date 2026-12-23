@@ -12,7 +12,7 @@ function New-Version([string]$version) {
     $files = Join-Path $run "files-$version"
     & $dotnet publish Luma.Player\Luma.Player.csproj -c Release -r win-x64 --self-contained true -o $files "-p:Version=$version" "-p:UpdateSource=$feed" "-p:IntermediateOutputPath=$run/obj/" "-p:OutputPath=$run/bin/" -v q | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
-    & $dotnet vpk pack --packId LumaUpdateTest --packTitle 'Luma update test' --packAuthors Test --packVersion $version --packDir $files --mainExe Luma.exe --icon Luma.Player\Assets\Luma.ico --splashImage Luma.Player\Assets\Luma.splash.png --splashProgressColor '#F0B357' --shortcuts '""' --outputDir $feed | Out-Null
+    & $dotnet vpk pack --packId LumaUpdateTest --runtime win-x64 --packTitle 'Luma update test' --packAuthors Test --packVersion $version --packDir $files --mainExe Luma.exe --icon Luma.Player\Assets\Luma.ico --splashImage Luma.Player\Assets\Luma.splash.png --splashProgressColor '#F0B357' --shortcuts '""' --outputDir $feed | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
 }
 New-Version '1.0.1'

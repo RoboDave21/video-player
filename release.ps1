@@ -37,7 +37,7 @@ if (-not (Get-ChildItem -LiteralPath $packages -Filter '*-full.nupkg')) { Write-
 $notesFile = Join-Path $work 'notes.md'
 [IO.File]::WriteAllText($notesFile, $notes)
 # Not "LumaPlayer": that folder in %LOCALAPPDATA% holds the settings and must survive uninstalling.
-& $dotnet vpk pack --packId Luma --packTitle Luma --packAuthors RoboDave21 --packVersion $version --packDir $files --mainExe Luma.exe --icon Luma.Player\Assets\Luma.ico --splashImage Luma.Player\Assets\Luma.splash.png --splashProgressColor "#F0B357" --releaseNotes $notesFile --outputDir $packages
+& $dotnet vpk pack --packId Luma --runtime win-x64 --packTitle Luma --packAuthors RoboDave21 --packVersion $version --packDir $files --mainExe Luma.exe --icon Luma.Player\Assets\Luma.ico --splashImage Luma.Player\Assets\Luma.splash.png --splashProgressColor "#F0B357" --releaseNotes $notesFile --outputDir $packages
 if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
 Get-ChildItem -LiteralPath $packages | ForEach-Object { '{0,8:0.0} MB  {1}' -f ($_.Length / 1MB), $_.Name }
 if (-not $Publish) { Write-Host "Not published. Files: $packages"; return }
