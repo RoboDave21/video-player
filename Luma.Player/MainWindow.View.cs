@@ -13,7 +13,7 @@ namespace Luma;
 public partial class MainWindow
 {
     private bool _keepBounds; // test pictures: fullscreen layout without covering the screen
-    private bool _fullscreen, _mini, _sidebarVisible = true, _fullscreenSidebar, _menuOpen, _controlsHidden, _muted;
+    private bool _fullscreen, _mini, _sidebarVisible = true, _startList, _fullscreenSidebar, _menuOpen, _controlsHidden, _muted;
     private WindowState _previousState;
     private DateTime _lastMovement = DateTime.UtcNow;
     private Point _lastPointer;
@@ -31,7 +31,8 @@ public partial class MainWindow
         Welcome.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
         Header.Visibility = _fullscreen || _mini ? Visibility.Collapsed : Visibility.Visible;
         Controls.Visibility = open && !_mini ? Visibility.Visible : Visibility.Collapsed;
-        SidebarButton.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        // On the start screen the list is closed until it is asked for; opened there, it stays when a video starts.
+        if (open && _startList) (_startList, _sidebarVisible) = (false, true);
         FullscreenChrome.Visibility = _fullscreen ? Visibility.Visible : Visibility.Collapsed;
         MiniChrome.Visibility = _mini ? Visibility.Visible : Visibility.Collapsed;
         UpdateFrame();
@@ -129,13 +130,14 @@ public partial class MainWindow
     // ---- Sidebar ----
     internal void ToggleSidebar()
     {
-        if (_index < 0 || _mini) return;
-        if (_fullscreen) ShowFullscreenSidebar(!_fullscreenSidebar);
+        if (_mini) return;
+        if (_index < 0) { _startList = !_startList; if (_startList && _folder is null) ShowList(true); UpdateSidebar(); }
+        else if (_fullscreen) ShowFullscreenSidebar(!_fullscreenSidebar);
         else { _sidebarVisible = !_sidebarVisible; UpdateSidebar(); }
     }
     private void UpdateSidebar()
     {
-        bool docked = _index >= 0 && _sidebarVisible && !_fullscreen && !_mini;
+        bool docked = (_index >= 0 ? _sidebarVisible : _startList) && !_fullscreen && !_mini;
         if (!_fullscreen && !ReferenceEquals(SidebarContent.Parent, Sidebar))
         {
             (FullscreenSidebarHost.Children[0] as Border)!.Child = null;

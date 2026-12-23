@@ -53,6 +53,18 @@
  </Style>
  <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}"><Setter Property="l:Ui.HoverBrush" Value="{StaticResource Danger}"/></Style>
 
+ <!-- Folder or playlist above the list. The one shown is raised; gold stays with the small play sign, which marks the one that plays. -->
+ <Style x:Key="ListTab" TargetType="Button">
+  <Setter Property="FontFamily" Value="{StaticResource TextFont}"/><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{StaticResource TextSecondary}"/><Setter Property="MinHeight" Value="28"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="Tab" CornerRadius="7" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0"/></Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource Text}"/></Trigger>
+    <Trigger Property="l:Ui.Active" Value="True"><Setter TargetName="Tab" Property="Background" Value="#3A342F"/><Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource StrokeStrong}"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+
  <!-- One segment of a tab strip; Ui.Active marks the current one. -->
  <Style x:Key="SegmentButton" TargetType="Button" BasedOn="{StaticResource GhostButton}"><Setter Property="FontSize" Value="13"/><Setter Property="MinHeight" Value="28"/><Setter Property="Padding" Value="8,0"/><Setter Property="Foreground" Value="{StaticResource TextSecondary}"/><Setter Property="l:Ui.Radius" Value="6"/></Style>
 </ResourceDictionary>

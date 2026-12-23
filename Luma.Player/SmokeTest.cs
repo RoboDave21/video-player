@@ -16,9 +16,9 @@ namespace Luma;
 /// Integration checks with real playback: Luma.exe --smoke-test &lt;fixture-folder&gt; &lt;report&gt; [group]. The groups are independent, so test.ps1
 /// runs them at the same time. Windows stay off screen, except in the "window" group. Keys are real window messages, handled by the KeyboardRouter.
 /// </summary>
-internal sealed class SmokeTest(MainWindow window, string folder, string reportPath)
+internal sealed partial class SmokeTest(MainWindow window, string folder, string reportPath)
 {
-    internal static readonly string[] Groups = ["playback", "library", "repeat", "features", "panels", "window", "keyboard", "formats"];
+    internal static readonly string[] Groups = ["playback", "library", "repeat", "features", "panels", "window", "keyboard", "formats", "playlist"];
     private readonly List<string> _results = [];
     public static async Task Run(MainWindow window, string folder, string reportPath, string? group)
     {
@@ -32,7 +32,7 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
                 await (name switch
                 {
                     "playback" => test.Playback(), "library" => test.Library(), "repeat" => test.Repeat(), "features" => test.Features(),
-                    "panels" => test.Panels(), "window" => test.WindowStates(), "keyboard" => test.KeyboardInput(), "formats" => test.Formats(), _ => throw new ArgumentException("Unknown group " + name)
+                    "panels" => test.Panels(), "window" => test.WindowStates(), "keyboard" => test.KeyboardInput(), "formats" => test.Formats(), "playlist" => test.Playlists(), _ => throw new ArgumentException("Unknown group " + name)
                 });
                 test._results.Add($"GROUP {name} PASSED");
             }
@@ -96,10 +96,12 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
         var state = new byte[256];
         if (modifiers.HasFlag(ModifierKeys.Shift)) state[0x10] = 0x80;
         if (modifiers.HasFlag(ModifierKeys.Control)) state[0x11] = 0x80;
+        bool alt = modifiers.HasFlag(ModifierKeys.Alt);
+        if (alt) state[0x12] = state[0xA4] = 0x80; // a real key sets both; WPF asks for the left one
         SetKeyboardState(state);
         int code = KeyInterop.VirtualKeyFromKey(key);
-        PostMessage(target == 0 ? MainHandle : target, 0x100, code, 1);
-        PostMessage(target == 0 ? MainHandle : target, 0x101, code, unchecked((nint)0xC0000001));
+        PostMessage(target == 0 ? MainHandle : target, alt ? 0x104 : 0x100, code, alt ? 0x20000001 : 1);
+        PostMessage(target == 0 ? MainHandle : target, alt ? 0x105 : 0x101, code, unchecked((nint)(alt ? 0xE0000001 : 0xC0000001)));
         await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         await Task.Delay(30);
         SetKeyboardState(before);
@@ -422,7 +424,7 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
     {
         await Open("Episode 1.mp4");
         Click(window.RepeatButton);
-        Check(!window.Library.AutoNext.IsEnabled, "Repeat folder explicitly controls automatic playback");
+        Check(!window.AutoNext.IsEnabled, "Repeat folder explicitly controls automatic playback");
         window.PlayIndex(window.Files.Count - 1, true);
         await WaitFor(() => Playing, "Last video starts for folder repeat");
         Player.Position = .98f;
@@ -441,10 +443,10 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
         window.SavePreferences();
         Check(Preferences.Load(window.TestSettingsPath).Repeat == RepeatMode.File, "Repeat mode persists");
         Click(window.RepeatButton);
-        Check(window.Library.AutoNext.IsEnabled, "Third repeat click returns to off");
+        Check(window.AutoNext.IsEnabled, "Third repeat click returns to off");
         window.PlayIndex(0, true);
         await WaitFor(() => Playing, "Normal playback restored after repeat tests");
-        window.Library.AutoNext.IsChecked = true;
+        window.AutoNext.IsChecked = true;
         Player.Position = .98f;
         await WaitFor(() => window.CurrentIndex == 1, "Automatically continue to next video at end");
         await WaitFor(() => Playing, "Next file starts playing");
@@ -454,7 +456,7 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
         await WaitFor(() => Player.State == VLCState.Ended, "Sleep timer stops after the current video");
         await Task.Delay(400);
         Check(window.CurrentIndex == 1 && !window.TestSleep.AtEndOfVideo, "Sleep timer prevents the next video once");
-        window.Library.AutoNext.IsChecked = false;
+        window.AutoNext.IsChecked = false;
         window.PlayIndex(1, true);
         await WaitFor(() => Playing, "Video plays again");
         Player.Position = .99f;
@@ -484,7 +486,7 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
         var bytes = File.ReadAllBytes(source);
         File.WriteAllBytes(Path.Combine(cut, "1.mkv"), bytes[..(bytes.Length * 2 / 5)]);
         File.Copy(source, Path.Combine(cut, "2.mkv"), true);
-        window.Library.AutoNext.IsChecked = true;
+        window.AutoNext.IsChecked = true;
         await window.OpenVideo(Path.Combine(cut, "1.mkv"));
         await WaitFor(() => Playing, "Interrupted video starts");
         window.SetSpeed(4);
@@ -713,7 +715,9 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
             AppRegistration.Register(root, @"C:\Test folder\Luma.exe");
             string? Value(string path, string? value = null) { using var key = root.OpenSubKey(path); return key?.GetValue(value) as string; }
             Check(Value(@"Software\Classes\Luma.Video\shell\open\command") == "\"C:\\Test folder\\Luma.exe\" \"%1\"" && Value(@"Software\LumaPlayer\Capabilities\FileAssociations", ".mkv") == "Luma.Video" && Value(@"Software\RegisteredApplications", "Luma") is not null, "Windows learns which videos Luma can open");
+            Check(Value(@"Software\Classes\Luma.Playlist\shell\open\command") is not null && Value(@"Software\Classes\.m3u8\OpenWithProgids", "Luma.Playlist") is not null && Value(@"Software\LumaPlayer\Capabilities\FileAssociations", ".m3u8") is null, "Playlists are only offered under Open with");
             AppRegistration.Unregister(root);
+            Check(root.OpenSubKey(@"Software\Classes\Luma.Playlist") is null && Value(@"Software\Classes\.xspf\OpenWithProgids", "Luma.Playlist") is null, "Uninstalling removes the playlists as well");
             Check(Value(@"Software\RegisteredApplications", "Luma") is null && root.OpenSubKey(@"Software\LumaPlayer") is null && root.OpenSubKey(@"Software\Classes\Luma.Video") is null, "Uninstalling removes the registration");
         }
         Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(name, false);
@@ -990,16 +994,25 @@ internal sealed class SmokeTest(MainWindow window, string folder, string reportP
         await Press(Key.L, ModifierKeys.Control, overlay);
         window.UpdateLayout();
         Check(window.Library.IsVisible != sidebar, "Ctrl+L toggles the folder list");
+        if (sidebar) await Press(Key.L, ModifierKeys.Control, overlay);
+        await Press(Key.P, ModifierKeys.Control, overlay);
+        Check(window.PlaylistShown && window.CurrentIndex == 1, "Ctrl+P shows the playlist and does not change the video");
+        await Press(Key.Q, target: overlay);
+        Check(window.TestPlaylist.Entries.Count == 1, "Q adds the video to the playlist");
+        await Press(Key.Z, ModifierKeys.Control, overlay);
+        Check(window.TestPlaylist.Entries.Count == 0, "Ctrl+Z takes it out again");
+        await Press(Key.P, ModifierKeys.Control, overlay);
+        Check(!window.PlaylistShown, "Ctrl+P goes back to the folder");
         await Press(Key.R, target: overlay);
         Check(Ui.GetActive(window.RepeatButton), "R changes repeat");
         bool muted = Player.Mute;
         await Press(Key.M, target: overlay);
         await WaitFor(() => Player.Mute != muted, "M toggles mute", 3);
         Player.Mute = true;
-        // Every command must be accepted while a video plays. Open shows a dialog; Stop comes last.
+        // Every command must be accepted while a video plays. Open and SavePlaylist show a dialog; Stop comes last.
         foreach (var command in Enum.GetValues<PlayerCommand>())
         {
-            if (command is PlayerCommand.Open or PlayerCommand.Stop or PlayerCommand.ExitFullscreen or PlayerCommand.Fullscreen or PlayerCommand.MiniPlayer or PlayerCommand.Snapshot) continue;
+            if (command is PlayerCommand.Open or PlayerCommand.Stop or PlayerCommand.ExitFullscreen or PlayerCommand.Fullscreen or PlayerCommand.MiniPlayer or PlayerCommand.Snapshot or PlayerCommand.SavePlaylist) continue;
             await WaitFor(() => !window.IsSwitching && Player.IsSeekable && Player.State is VLCState.Playing or VLCState.Paused, $"Ready for {command}");
             Check(window.Execute(command), $"Command {command} is handled");
         }

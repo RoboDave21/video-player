@@ -8,15 +8,18 @@ namespace Luma;
 /// </summary>
 internal static class AppRegistration
 {
-    private const string Type = "Luma.Video", Capabilities = @"Software\LumaPlayer\Capabilities";
+    private const string Type = "Luma.Video", ListType = "Luma.Playlist", Capabilities = @"Software\LumaPlayer\Capabilities";
     public static void Register() => Try(() => Register(Registry.CurrentUser, Environment.ProcessPath!));
     public static void Unregister() => Try(() => Unregister(Registry.CurrentUser));
     internal static void Register(RegistryKey root, string exe)
     {
         string open = $"\"{exe}\" \"%1\"", icon = $"\"{exe}\",0";
-        Set(root, $@"Software\Classes\{Type}", null, Loc.T("Video", "Video"));
-        Set(root, $@"Software\Classes\{Type}\DefaultIcon", null, icon);
-        Set(root, $@"Software\Classes\{Type}\shell\open\command", null, open);
+        foreach (var (type, name) in new[] { (Type, Loc.T("Video", "Video")), (ListType, Loc.T("Playlist", "Playlist")) })
+        {
+            Set(root, $@"Software\Classes\{type}", null, name);
+            Set(root, $@"Software\Classes\{type}\DefaultIcon", null, icon);
+            Set(root, $@"Software\Classes\{type}\shell\open\command", null, open);
+        }
         // The same entry Windows writes itself when Luma.exe is picked by hand, so an earlier choice follows to the installed version.
         Set(root, @"Software\Classes\Applications\Luma.exe", "FriendlyAppName", "Luma");
         Set(root, @"Software\Classes\Applications\Luma.exe\shell\open\command", null, open);
@@ -29,16 +32,22 @@ internal static class AppRegistration
             Set(root, Capabilities + @"\FileAssociations", extension, Type);
             Set(root, $@"Software\Classes\{extension}\OpenWithProgids", Type, "");
         }
+        // Playlists only appear under "Open with", not among the default apps.
+        foreach (var extension in PlaylistFile.Extensions)
+        {
+            Set(root, @"Software\Classes\Applications\Luma.exe\SupportedTypes", extension, "");
+            Set(root, $@"Software\Classes\{extension}\OpenWithProgids", ListType, "");
+        }
         Set(root, @"Software\RegisteredApplications", "Luma", Capabilities);
     }
     internal static void Unregister(RegistryKey root)
     {
-        root.DeleteSubKeyTree($@"Software\Classes\{Type}", false);
+        foreach (var type in new[] { Type, ListType }) root.DeleteSubKeyTree($@"Software\Classes\{type}", false);
         root.DeleteSubKeyTree(@"Software\Classes\Applications\Luma.exe", false);
         root.DeleteSubKeyTree(@"Software\LumaPlayer", false);
         using (var apps = root.OpenSubKey(@"Software\RegisteredApplications", true)) apps?.DeleteValue("Luma", false);
-        foreach (var extension in FolderQueue.Extensions)
-            using (var types = root.OpenSubKey($@"Software\Classes\{extension}\OpenWithProgids", true)) types?.DeleteValue(Type, false);
+        foreach (var extension in FolderQueue.Extensions.Concat(PlaylistFile.Extensions))
+            using (var types = root.OpenSubKey($@"Software\Classes\{extension}\OpenWithProgids", true)) foreach (var type in new[] { Type, ListType }) types?.DeleteValue(type, false);
     }
     /// <summary>False for the portable copy, which registers nothing.</summary>
     public static bool Registered { get { using var apps = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications"); return apps?.GetValue("Luma") is not null; } }

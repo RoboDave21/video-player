@@ -63,7 +63,7 @@ public partial class MainWindow : Window
         _sidebarVisible = _preferences.SidebarVisible;
         Volume.Value = Math.Clamp(_preferences.Volume, 0, 125);
         VolumeLabel.Text = $"{Volume.Value:0} %";
-        Library.AutoNext.IsChecked = _preferences.AutoNext;
+        AutoNext.IsChecked = _preferences.AutoNext;
         ConnectParts();
         StartUpdates(new(_testing ? new NoUpdates() : new UpdateService()));
         _keyboard = new KeyboardRouter(this, Execute);
@@ -77,10 +77,11 @@ public partial class MainWindow : Window
         {
             RefreshTexts();
             UpdateLayoutState();
+            bool goOn = RestorePlaylist();
             if (smoke) { await SmokeTest.Run(this, args[1], args[2], args.Length > 3 ? args[3] : null); return; }
             if (shots) { await UiShots.Run(this, args[1], args[2], args.Length > 3 ? args[3] : null); return; }
             _ = CheckForUpdatesLater();
-            if (args.Length > 0) await OpenVideo(args[0]); else await Welcome.Show(_preferences);
+            if (args.Length > 0) await OpenVideo(args[0]); else if (!goOn || !await StartPlaylist()) await Welcome.Show(_preferences);
         };
     }
 
@@ -96,16 +97,16 @@ public partial class MainWindow : Window
         // Keyboard and accessibility tools change the value directly instead of dragging.
         Seek.ValueChanged += (_, e) => { if (!_syncing && !_seeking && !_switching && _clock.CanSeek) { Sought(_clock.SeekTo(e.NewValue)); } };
         SeekBubble.CustomPopupPlacementCallback = (popup, target, _) => [new(new Point(target.Width * _bubbleRatio - popup.Width / 2, -popup.Height - 8), System.Windows.Controls.Primitives.PopupPrimaryAxis.Horizontal)];
-        Library.Chosen += index => { if (index != _index || _ended || _interrupted) PlayIndex(index); };
+        Library.Chosen += ChooseFromFolder;
         Library.SortChosen += order => { _preferences.Sort = order; _ = RefreshFolder(true); };
-        Library.HideRequested += () => ToggleSidebar();
+        ConnectPlaylist();
         Welcome.OpenRequested += ChooseVideo;
         Welcome.VideoChosen += path => _ = OpenVideo(path);
         Welcome.ClearRequested += ClearHistory;
         Welcome.RemoveRequested += path => { _preferences.Positions.Remove(path); SavePreferences(); _ = Welcome.Show(_preferences); };
         _watcher.Changed += () => Dispatcher.BeginInvoke(() => _ = RefreshFolder(false));
         // Follow a sort order changed in Explorer as soon as the player is used again.
-        Activated += (_, _) => { if (_preferences.Sort.Key == SortKey.Explorer && (DateTime.UtcNow - _lastListing).TotalSeconds > 3) _ = RefreshFolder(false); };
+        Activated += (_, _) => { if (_preferences.Sort.Key == SortKey.Explorer && (DateTime.UtcNow - _lastListing).TotalSeconds > 3) _ = RefreshFolder(false); _ = CheckPlaylistFiles(); };
         _sleep.Elapsed += () => { if (!_switching && _player.IsPlaying) _player.SetPause(true); ShowStatus(Loc.T("Sleep timer: playback paused", "Schlaftimer: Wiedergabe pausiert")); RevealControls(); };
         SizeChanged += (_, _) => { UpdateSidebarWidth(); UpdatePanelBounds(); AlignOverlayLater(); };
         LocationChanged += (_, _) => AlignOverlayLater();
@@ -118,7 +119,7 @@ public partial class MainWindow : Window
     internal event Action? Leaving;
     /// <summary>Any thread.</summary>
     internal bool IsLeaving => _closing;
-    /// <summary>Luma was started again, perhaps with a video.</summary>
+    /// <summary>Luma was started again, perhaps with a video or a playlist.</summary>
     internal void Receive(string[] args)
     {
         if (_closing) return;
@@ -143,11 +144,12 @@ public partial class MainWindow : Window
     {
         RememberPosition();
         _preferences.Volume = (int)Math.Round(Volume.Value);
-        _preferences.AutoNext = Library.AutoNext.IsChecked == true;
+        _preferences.AutoNext = AutoNext.IsChecked == true;
         _preferences.SidebarVisible = _sidebarVisible;
         _preferences.Speed = _speed;
         _preferences.Repeat = _repeat;
         _preferences.Equalizer = _features.Equalizer == EqualizerSettings.Off ? null : _features.Equalizer;
+        SavePlaylistSession();
         if (_mini) _preferences.MiniWidth = ActualWidth;
         var size = _mini ? _beforeMini.Size : RestoreBounds.Size;
         if (!size.IsEmpty) (_preferences.WindowWidth, _preferences.WindowHeight) = (size.Width, size.Height);

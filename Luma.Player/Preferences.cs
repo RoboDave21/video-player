@@ -30,6 +30,8 @@ public sealed class Preferences
     public Dictionary<string, long> Finished { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The sort Explorer last had per folder, used while no Explorer window shows it.</summary>
     public Dictionary<string, SortOrder> FolderSorts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Playlist files used lately, the newest first.</summary>
+    public List<RecentPlaylist> Playlists { get; set; } = [];
     private string? _onDisk;
     private bool _unread; // the file exists but could not be used
     private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LumaPlayer", "settings.json");
@@ -47,6 +49,7 @@ public sealed class Preferences
             settings.Positions = new(settings.Positions ?? [], StringComparer.OrdinalIgnoreCase);
             settings.Finished = new(settings.Finished ?? [], StringComparer.OrdinalIgnoreCase);
             settings.FolderSorts = new(settings.FolderSorts ?? [], StringComparer.OrdinalIgnoreCase);
+            settings.Playlists = (settings.Playlists ?? []).Where(p => !string.IsNullOrEmpty(p?.Path)).ToList();
             settings.Sort ??= new(SortKey.Explorer, false);
             return settings;
         }
@@ -101,8 +104,17 @@ public sealed class Preferences
     /// <summary>Watched part from 0 to 1, or null when unknown.</summary>
     public double? Progress(string path) =>
         Positions.TryGetValue(path, out var mark) && mark.Length > 0 ? Math.Clamp((double)mark.Time / mark.Length, 0, 1) : Finished.ContainsKey(path) ? 1 : null;
-    public void ClearHistory() { Positions.Clear(); Finished.Clear(); FolderSorts.Clear(); }
+    public void ClearHistory() { Positions.Clear(); Finished.Clear(); FolderSorts.Clear(); Playlists.Clear(); }
+    public void Remember(RecentPlaylist playlist)
+    {
+        if (!History) return;
+        Playlists.RemoveAll(p => string.Equals(p.Path, playlist.Path, StringComparison.OrdinalIgnoreCase));
+        Playlists.Insert(0, playlist);
+        if (Playlists.Count > 12) Playlists.RemoveRange(12, Playlists.Count - 12);
+    }
 }
+/// <param name="Current">The video that played last, counted from 0; -1 when none did.</param>
+public sealed record RecentPlaylist(string Path, int Count, int Current);
 public sealed record PlaybackBookmark(long Time, long FileSize, long ModifiedTicks, long SavedTicks) { public long Length { get; init; } }
 /// <summary>Size and date that identify a file's content. Reading them can take long on a network drive, so do it once per video, in the background.</summary>
 public sealed record FileStamp(long Size, long ModifiedTicks)

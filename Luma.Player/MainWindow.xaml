@@ -8,7 +8,13 @@
   <Border x:Name="Header" Height="40" LayoutTransform="{DynamicResource UiTransform}">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <l:LumaMark Width="18" Height="18" Margin="14,0,10,0" VerticalAlignment="Center"/>
-    <TextBlock x:Name="TitleLabel" Grid.Column="1" Text="Luma" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,24,1"/>
+    <!-- Aligned to the left, the panel is only as wide as its content: the source stays right behind the title and is still there when a long title is cut off. -->
+    <DockPanel Grid.Column="1" HorizontalAlignment="Left" Margin="0,0,24,1">
+     <StackPanel x:Name="SourceLabel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,1,0,0" Visibility="Collapsed" Background="Transparent">
+      <TextBlock x:Name="SourceIcon" Style="{StaticResource Icon}" FontSize="12.5" Foreground="{StaticResource TextTertiary}" Margin="0,1,6,0"/><TextBlock x:Name="SourceText" Style="{StaticResource Secondary}" MaxWidth="300" TextTrimming="CharacterEllipsis"/>
+     </StackPanel>
+     <TextBlock x:Name="TitleLabel" Text="Luma" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
     <StackPanel x:Name="HeaderActions" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" shell:WindowChrome.IsHitTestVisibleInChrome="True">
      <Button x:Name="UpdateButton" Style="{StaticResource AccentButton}" MinHeight="24" Padding="11,0" FontSize="12.5" l:Ui.Radius="12" Visibility="Collapsed" Margin="0,0,8,0" Click="UpdateClick"/>
      <Button x:Name="PinButton" Style="{StaticResource SmallIconButton}" Content="&#xE718;" l:Ui.Active="True" Visibility="Collapsed" Margin="0,0,4,0" Click="PinClick"/>
@@ -80,8 +86,20 @@
     </Grid>
    </Grid>
    <Border x:Name="Sidebar" Grid.Column="1" Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1,0,0,0" LayoutTransform="{DynamicResource UiTransform}" Visibility="Collapsed">
-    <Grid x:Name="SidebarContent">
-     <l:LibraryPanel x:Name="Library"/>
+    <Grid x:Name="SidebarContent" Background="Transparent" AllowDrop="True" DragOver="ListDragOver" DragLeave="ListDragLeave" Drop="ListDrop">
+     <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="16,10,10,0">
+       <Button x:Name="HideListButton" DockPanel.Dock="Right" Style="{StaticResource SmallIconButton}" Content="&#xE76C;" FontSize="12" Margin="6,0,0,0" Click="SidebarClick"/>
+       <Border Background="{StaticResource Hover}" CornerRadius="9" Padding="2">
+        <UniformGrid Rows="1">
+         <Button x:Name="FolderTab" Style="{StaticResource ListTab}" Click="FolderTabClick"><StackPanel Orientation="Horizontal"><l:Glyph x:Name="FolderPlays" Kind="Play" Width="11" Height="11" Foreground="{StaticResource Accent}" Margin="0,1,7,0"/><TextBlock Text="{l:T Folder, Ordner}"/></StackPanel></Button>
+         <Button x:Name="PlaylistTab" Style="{StaticResource ListTab}" Click="PlaylistTabClick"><StackPanel Orientation="Horizontal"><l:Glyph x:Name="PlaylistPlays" Kind="Play" Width="11" Height="11" Foreground="{StaticResource Accent}" Margin="0,1,7,0"/><TextBlock Text="Playlist"/><TextBlock x:Name="PlaylistCount" Foreground="{StaticResource TextTertiary}" Margin="7,0,0,0"/></StackPanel></Button>
+        </UniformGrid>
+       </Border>
+      </DockPanel>
+      <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0" Padding="16,3,16,3"><CheckBox x:Name="AutoNext" IsChecked="True" Content="{l:T 'Play next video automatically', 'Nächstes Video automatisch'}"/></Border>
+      <Grid><l:LibraryPanel x:Name="Library"/><l:PlaylistPanel x:Name="PlaylistView" Visibility="Collapsed"/></Grid>
+     </DockPanel>
      <Thumb x:Name="SidebarGrip" Width="8" HorizontalAlignment="Left" Cursor="SizeWE" DragDelta="SidebarGripDrag"><Thumb.Template><ControlTemplate TargetType="Thumb"><Border x:Name="Grip" Background="Transparent"><Border x:Name="Edge" Width="2" HorizontalAlignment="Left" Background="{StaticResource Accent}" Opacity="0"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Edge" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Thumb.Template></Thumb>
     </Grid>
    </Border>

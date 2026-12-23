@@ -53,6 +53,6 @@ public partial class MainWindow
         new NoticeWindow(Loc.T($"Installing Luma {_updater.NewVersion}", $"Luma {_updater.NewVersion} wird eingespielt"), Loc.T("Luma opens again in a few seconds.", "Luma öffnet sich in ein paar Sekunden wieder."), null).Show();
         Close();
     }
-    /// <summary>The installer waits for the end of this process. After a restart the same video continues at its saved position.</summary>
-    private void HandOverUpdate() => _updater.ApplyAfterExit(_restartAfterUpdate, _restartAfterUpdate && _currentPath is { } path && _index >= 0 ? [path] : []);
+    /// <summary>The installer waits for the end of this process. After a restart the same video continues at its saved position; a playlist says so in its session file.</summary>
+    private void HandOverUpdate() => _updater.ApplyAfterExit(_restartAfterUpdate, _restartAfterUpdate && !_inPlaylist && _currentPath is { } path && _index >= 0 ? [path] : []);
 }

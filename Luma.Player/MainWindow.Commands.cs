@@ -23,6 +23,10 @@ public partial class MainWindow
             case PlayerCommand.VolumeUp: ChangeVolume(5); ShowVolumeOsd(); return true;
             case PlayerCommand.VolumeDown: ChangeVolume(-5); ShowVolumeOsd(); return true;
             case PlayerCommand.ExitFullscreen: return Escape();
+            case PlayerCommand.ToggleSidebar: ToggleSidebar(); return true;
+            case PlayerCommand.SwitchList: SwitchList(); return true;
+            case PlayerCommand.SavePlaylist: _ = SavePlaylist(); return true;
+            case PlayerCommand.UndoPlaylist: UndoPlaylist(); return true;
             case PlayerCommand.PlayPause when _index < 0: return Welcome.RecentPaths.Count > 0 && ResumeLatest();
         }
         if (_index < 0) return false;
@@ -53,7 +57,7 @@ public partial class MainWindow
             case PlayerCommand.FrameForward: return StepFrame();
             case PlayerCommand.Fullscreen: return ToggleFullscreen();
             case PlayerCommand.MiniPlayer: return ToggleMini();
-            case PlayerCommand.ToggleSidebar: ToggleSidebar(); return true;
+            case PlayerCommand.AddToPlaylist: AddCurrentToPlaylist(); return true;
             case PlayerCommand.SpeedUp: return SpeedOsd(StepSpeed(1));
             case PlayerCommand.SpeedDown: return SpeedOsd(StepSpeed(-1));
             case PlayerCommand.SpeedReset: return SpeedOsd(SetSpeed(1));

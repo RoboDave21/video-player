@@ -24,6 +24,8 @@ public static class FolderQueue
     private static readonly SortOrder ByName = new(SortKey.Name, false);
 
     public static string DialogFilter =>
+        $"{Loc.T("Videos and playlists", "Videos und Playlists")}|{string.Join(';', Extensions.Concat(PlaylistFile.Extensions).Select(e => "*" + e))}|{AddFilter}";
+    public static string AddFilter =>
         $"{Loc.T("Videos", "Videos")}|{string.Join(';', Extensions.Select(e => "*" + e))}|{Loc.T("All files", "Alle Dateien")}|*.*";
     public static bool IsVideo(string path) => Extensions.Contains(IOPath.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
@@ -35,7 +37,17 @@ public static class FolderQueue
         if (!File.Exists(selected))
             throw new FileNotFoundException(Loc.T("This video has moved or is no longer available.", "Dieses Video wurde verschoben oder ist nicht mehr verfügbar."), selected);
         var folder = IOPath.GetDirectoryName(selected)!;
-        var files = List(folder, selected);
+        return Order(folder, List(folder, selected), requested, remembered, quick);
+    }
+    /// <summary>All videos of a folder, perhaps none.</summary>
+    public static FolderListing ReadFolder(string folder, SortOrder requested, SortOrder? remembered = null, bool quick = false)
+    {
+        folder = IOPath.GetFullPath(folder);
+        if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Loc.T("This folder has moved or is no longer available.", "Dieser Ordner wurde verschoben oder ist nicht mehr verfügbar."));
+        return Order(folder, List(folder, null), requested, remembered, quick);
+    }
+    private static FolderListing Order(string folder, List<VideoFile> files, SortOrder requested, SortOrder? remembered, bool quick)
+    {
         if (requested.Key != SortKey.Explorer) return Ordered(files, requested, quick);
         if (ExplorerView.Find(folder) is { } view) return Arrange(files, view, quick);
         return Ordered(files, remembered is { Key: not SortKey.Explorer } ? remembered : ByName, quick);
@@ -69,7 +81,7 @@ public static class FolderQueue
         return list;
     }
 
-    private static List<VideoFile> List(string folder, string selected)
+    private static List<VideoFile> List(string folder, string? selected)
     {
         var files = new List<VideoFile>();
         try
@@ -79,14 +91,14 @@ public static class FolderQueue
                 if (IsVideo(info.Name) || IsSelected(info.FullName)) files.Add(Describe(info));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }   // still play the one file that was opened
-        if (!files.Exists(f => IsSelected(f.Path))) files.Add(Describe(new FileInfo(selected)));
+        if (selected is not null && !files.Exists(f => IsSelected(f.Path))) files.Add(Describe(new FileInfo(selected)));
         return files;
 
         bool IsSelected(string path) => string.Equals(path, selected, StringComparison.OrdinalIgnoreCase);
-        static VideoFile Describe(FileInfo info) => info.Exists
-            ? new(info.FullName) { Size = info.Length, Modified = info.LastWriteTime, Created = info.CreationTime }
-            : new(info.FullName);
     }
+    internal static VideoFile Describe(FileInfo info) => info.Exists
+        ? new(info.FullName) { Size = info.Length, Modified = info.LastWriteTime, Created = info.CreationTime }
+        : new(info.FullName);
 
     private static FolderListing Arrange(List<VideoFile> files, ExplorerView view, bool quick)
     {
@@ -107,6 +119,8 @@ public static class FolderQueue
             .FirstOrDefault(o => Sort(shown, o).SequenceEqual(shown), fallback);
     }
 
+    /// <summary>Like Explorer: "2" comes before "10".</summary>
+    internal static int CompareText(string a, string b) => StrCmpLogicalW(a, b);
     private static int CompareNames(VideoFile a, VideoFile b) => StrCmpLogicalW(IOPath.GetFileName(a.Path), IOPath.GetFileName(b.Path));
     [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
     private static extern int StrCmpLogicalW(string left, string right);

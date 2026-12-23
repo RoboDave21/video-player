@@ -5,22 +5,20 @@ using System.Windows.Data;
 using System.Windows.Input;
 
 namespace Luma;
-/// <summary>The folder list: sort button, filter, rows with thumbnail and progress. It only displays; MainWindow decides what plays.</summary>
+/// <summary>The videos of the open folder: sort button, filter, rows with thumbnail and progress. It only displays; MainWindow decides what plays.</summary>
 public partial class LibraryPanel : UserControl
 {
     private List<VideoRow> _rows = [];
     private ICollectionView? _view;
     private int _playing = -1;
     private bool _fromExplorer, _sorting;
-    private object? _pressed;
     private SortOrder _requested = new(SortKey.Explorer, false), _applied = new(SortKey.Name, false);
     public event Action<int>? Chosen;
     public event Action<SortOrder>? SortChosen;
-    public event Action? HideRequested;
     public LibraryPanel()
     {
         InitializeComponent();
-        HideButton.Click += (_, _) => HideRequested?.Invoke();
+        ShowOpen(false);
         SortButton.Click += (_, _) => OpenSortMenu();
         ClearFilterButton.Click += (_, _) => { FilterBox.Clear(); FilterBox.Focus(); };
         FilterBox.TextChanged += (_, _) => ApplyFilter();
@@ -33,17 +31,14 @@ public partial class LibraryPanel : UserControl
             e.Handled = true;
             FileList.Focus();
         };
-        // Releasing the button alone is no click: the press may have closed a menu or a file dialog above the list.
-        FileList.PreviewMouseLeftButtonDown += (_, e) => _pressed = RowAt(e);
-        FileList.PreviewMouseLeftButtonUp += (_, e) => { var pressed = _pressed; _pressed = null; if (pressed is not null && ReferenceEquals(RowAt(e), pressed)) Choose(pressed); };
-        FileList.MouseLeave += (_, _) => _pressed = null;
-        object? RowAt(MouseButtonEventArgs e) => (ItemsControl.ContainerFromElement(FileList, (DependencyObject)e.OriginalSource) as ListBoxItem)?.DataContext;
-        FileList.PreviewKeyDown += (_, e) => { if (e.Key == Key.Enter && FileList.SelectedItem is { } row) { Choose(row); e.Handled = true; } };
+        FileList.Chosen += Choose;
         RefreshTexts();
     }
-    private ScrollViewer? Scroller => System.Windows.Media.VisualTreeHelper.GetChildrenCount(FileList) > 0 ? System.Windows.Media.VisualTreeHelper.GetChild(FileList, 0) as ScrollViewer : null;
     internal IReadOnlyList<VideoRow> Rows => _rows;
     internal int VisibleCount => FileList.Items.Count;
+    /// <summary>What the list shows now, without the rows the filter hides.</summary>
+    internal IReadOnlyList<VideoRow> VisibleRows => FileList.Items.Cast<VideoRow>().ToList();
+    internal bool Filtered => FilterBox.Text.Length > 0;
     internal ContextMenu? SortMenu { get; private set; }
     private void Choose(object? row) { if (row is VideoRow video) Chosen?.Invoke(_rows.IndexOf(video)); }
 
@@ -58,12 +53,27 @@ public partial class LibraryPanel : UserControl
         FolderLabel.Text = System.IO.Path.GetFileName(folder.TrimEnd('\\')) is { Length: > 0 } name ? name : folder;
         FolderLabel.ToolTip = folder;
         _playing = -1;
-        double offset = Scroller?.VerticalOffset ?? 0;
-        FileList.ItemsSource = _view = new ListCollectionView(_rows);
-        Dispatcher.BeginInvoke(() => Scroller?.ScrollToVerticalOffset(offset), System.Windows.Threading.DispatcherPriority.Loaded);
+        FileList.Show(_view = new ListCollectionView(_rows));
+        ShowOpen(true);
         ApplyFilter();
         RefreshTexts();
     }
+    /// <summary>No folder is open.</summary>
+    public void Close()
+    {
+        (_rows, _view, _playing) = ([], null, -1);
+        FileList.ItemsSource = null;
+        FilterBox.Clear();
+        ShowOpen(false);
+        UpdateCount();
+    }
+    private void ShowOpen(bool open)
+    {
+        Head.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        NoFolder.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+    }
+    /// <summary>Marks the videos that are in the playlist too.</summary>
+    public void MarkIncluded(Func<string, bool> included) { foreach (var row in _rows) row.Included = included(row.Path); }
     public void ReadHistory(Preferences preferences)
     {
         foreach (var row in _rows)
@@ -79,17 +89,15 @@ public partial class LibraryPanel : UserControl
         _playing = index;
         for (int i = 0; i < _rows.Count; i++) _rows[i].IsPlaying = i == index;
         UpdateCount();
-        if (index < 0 || index >= _rows.Count) return;
-        FileList.SelectedItem = _rows[index];
-        if (!scroll) return;
-        Dispatcher.BeginInvoke(() => { if (index < _rows.Count) FileList.ScrollIntoView(_rows[index]); }, System.Windows.Threading.DispatcherPriority.Background);
+        FileList.SetPlaying(index >= 0 && index < _rows.Count ? _rows[index] : null, scroll);
     }
     private void ApplyFilter()
     {
         var words = FilterBox.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         ClearFilterButton.Visibility = FilterBox.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_view is not null) _view.Filter = words.Length == 0 ? null : row => words.All(w => ((VideoRow)row).Name.Contains(w, StringComparison.CurrentCultureIgnoreCase));
-        NoMatch.Visibility = words.Length > 0 && FileList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoMatch.Text = words.Length > 0 ? Loc.T("No video matches the filter", "Kein Video passt zum Filter") : Loc.T("There is no video in this folder", "In diesem Ordner ist kein Video");
+        NoMatch.Visibility = _view is not null && FileList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateCount();
     }
     private void UpdateCount()
@@ -105,7 +113,6 @@ public partial class LibraryPanel : UserControl
         Ui.Describe(SortButton, _requested.Key == SortKey.Explorer ? $"{KeyName(SortKey.Explorer)}: {OrderName(_applied)}" : Loc.T("Sort: ", "Sortierung: ") + OrderName(_applied));
         if (_requested.Key == SortKey.Explorer && !_fromExplorer && _rows.Count > 0)
             SortButton.ToolTip += "\n" + Loc.T("This folder is not open in Explorer. Luma uses its last known order, or else the name.", "Der Ordner ist gerade nicht im Explorer geöffnet. Luma nimmt die zuletzt bekannte Reihenfolge, sonst den Namen.");
-        Ui.Describe(HideButton, Loc.T("Hide list", "Liste ausblenden"), PlayerCommand.ToggleSidebar);
         Ui.Describe(ClearFilterButton, Loc.T("Clear filter", "Filter löschen"));
         System.Windows.Automation.AutomationProperties.SetName(FileList, Loc.T("Videos in this folder", "Videos in diesem Ordner"));
         foreach (var row in _rows) row.Refresh();

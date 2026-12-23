@@ -46,6 +46,8 @@ internal static class UiShots
                         Save(Compose(window, frame, menu, anchor, below, bubble), Path.Combine(output, $"{size}-{(german ? "" : "en-")}{name}.png"));
                     }
                     await window.TestStop();
+                    window.TestPlaylist.Load(null, []);
+                    window.TestPreferences.Playlists.Clear();
                     await window.Welcome.Show(window.TestPreferences);
                     await Task.Delay(700); // thumbnails
                     await Shot("01-welcome");
@@ -69,6 +71,8 @@ internal static class UiShots
                     await Shot("03-sort-menu", window.Library.BuildSortMenu(), window.Library.SortButton, true);
                     await Shot("04-more-menu", window.MoreMenu(), window.MoreButton);
                     await Shot("05-video-menu", window.VideoMenu());
+                    await Playlists(window, files, output, (name, menu, anchor) => Shot(name, menu, anchor, true));
+                    if (window.CurrentPath != video) { await window.OpenVideo(video); window.TestPlayer.Mute = true; await Task.Delay(900); window.TestPlayer.SetPause(true); }
                     var offer = new Updater(new ShotUpdates());
                     window.TestUpdates(offer);
                     await offer.Check();
@@ -80,7 +84,7 @@ internal static class UiShots
                         await Shot($"10-panel-{panel}{(panel == "adjust" ? "-" + tab : "")}");
                     }
                     await Shot("40-text-menu", window.Library.FilterBox.ContextMenu);
-                    foreach (var (name, notice) in new[] { ("41-updating", new NoticeWindow(Loc.T("Installing Luma 2.1.0", "Luma 2.1.0 wird eingespielt"), Loc.T("Luma opens again in a few seconds.", "Luma öffnet sich in ein paar Sekunden wieder."), null)), ("42-error", new NoticeWindow(Loc.T("Luma could not start.", "Luma konnte nicht starten."), "Example.dll", "OK")) })
+                    foreach (var (name, notice) in new[] { ("59-playlist-question", new NoticeWindow([Loc.T("Save", "Speichern"), Loc.T("Don't save", "Nicht speichern"), Loc.T("Cancel", "Abbrechen")], Loc.T("Save the changes to “Film night” first?", "Änderungen an „Filmabend“ vorher speichern?"), Loc.T("Otherwise they are lost, because another playlist takes its place.", "Sonst gehen sie verloren, weil eine andere Playlist an ihre Stelle kommt."))), ("41-updating", new NoticeWindow(Loc.T("Installing Luma 2.1.0", "Luma 2.1.0 wird eingespielt"), Loc.T("Luma opens again in a few seconds.", "Luma öffnet sich in ein paar Sekunden wieder."), null)), ("42-error", new NoticeWindow(Loc.T("Luma could not start.", "Luma konnte nicht starten."), "Example.dll", "OK")) })
                     {
                         (notice.WindowStartupLocation, notice.Left, notice.ShowActivated, notice.ShowInTaskbar) = (WindowStartupLocation.Manual, -20000, false, false);
                         notice.Show();
@@ -112,6 +116,69 @@ internal static class UiShots
         catch (Exception ex) { log.Add(ex.ToString()); Environment.ExitCode = 1; }
         File.WriteAllLines(Path.Combine(output, $"log-{only}.txt"), log);
         window.Close();
+    }
+    /// <summary>The side list with a playlist, in all its states.</summary>
+    private static async Task Playlists(MainWindow window, List<string> files, string output, Func<string, ContextMenu?, Button?, Task> shot)
+    {
+        var list = window.TestPlaylist;
+        var view = window.PlaylistView;
+        void Quiet() => window.StatusToast.Visibility = Visibility.Collapsed;
+        window.ShowList(true);
+        await shot("50-playlist-empty", null, null);
+        var file = Path.Combine(output, Loc.T("Film night", "Filmabend") + PlaylistFile.Extension);
+        await window.AddPaths(files.Take(5).ToList());
+        await window.WritePlaylist(file);
+        list.Insert(2, [new(Path.Combine(output, "Urlaub 2019", "Strand.mp4")) { Missing = true, Length = 754000 }]);
+        Quiet();
+        await Task.Delay(700);
+        await shot("51-playlist-folder-plays", null, null);
+        await window.ChooseFromPlaylist(list.Entries[3]);
+        for (int i = 0; i < 60 && !(window.TestPlayer.IsPlaying && window.TestPlayer.Time > 300); i++) await Task.Delay(100);
+        window.TestPlayer.SetPause(true);
+        Quiet();
+        view.FileList.Select([view.Rows[1]]);
+        window.UpdateLayout();
+        if (Find<Button>(view.FileList.ItemContainerGenerator.ContainerFromIndex(1)) is { } remove) remove.Visibility = Visibility.Visible;
+        await shot("52-playlist-plays", null, null);
+        await shot("53-playlist-menu", window.PlaylistMenu(), view.MenuButton);
+        await shot("54-add-menu", window.AddMenu(), view.AddButton);
+        await shot("55-row-menu", window.PlaylistRowMenu(), view.MenuButton);
+        window.TestDrag([view.Rows[0]]);
+        window.OverList(false, false, _ => new(60, 175));
+        await shot("56-dragging", null, null);
+        window.TestDrag(null);
+        window.TestEndDrag();
+        window.RemoveEntries([list.Entries[0], list.Entries[1]]);
+        await shot("57-undo", null, null);
+        Quiet();
+        window.ShowList(false);
+        window.UpdateLayout();
+        if (Find<Button>(window.Library.FileList.ItemContainerGenerator.ContainerFromIndex(0)) is { } add) add.Visibility = Visibility.Visible;
+        await shot("58-folder-while-playlist-plays", null, null);
+        window.TestLayoutFullscreen(true);
+        window.ShowList(true);
+        window.ToggleSidebar();
+        await Task.Delay(300);
+        await shot("60-fullscreen-playlist", null, null);
+        window.TestLayoutFullscreen(false);
+        foreach (var name in new[] { Loc.T("Workout", "Training"), Loc.T("Holiday videos", "Urlaubsvideos") })
+        {
+            PlaylistFile.Write(Path.Combine(output, name + PlaylistFile.Extension), list.Entries);
+            window.TestPreferences.Remember(new RecentPlaylist(Path.Combine(output, name + PlaylistFile.Extension), 14, 0));
+        }
+        await window.TestStop();
+        await Task.Delay(700);
+        await shot("61-welcome-playlists", null, null);
+        window.ToggleSidebar();
+        await shot("62-welcome-list-open", null, null);
+        window.ToggleSidebar();
+        list.Load(null, []);
+    }
+    private static T? Find<T>(DependencyObject? root) where T : DependencyObject
+    {
+        if (root is null or T) return root as T;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) if (Find<T>(VisualTreeHelper.GetChild(root, i)) is { } found) return found;
+        return null;
     }
     private sealed class ShotUpdates : IUpdateService
     {

@@ -13,10 +13,10 @@ public partial class MainWindow
     // ---- Texts and button states ----
     internal void RefreshTexts()
     {
-        Ui.Describe(OpenButton, Loc.T("Open video", "Video öffnen"), PlayerCommand.Open);
+        Ui.Describe(OpenButton, Loc.T("Open a video or playlist", "Video oder Playlist öffnen"), PlayerCommand.Open);
         Ui.Describe(SettingsButton, Loc.T("Settings", "Einstellungen"));
-        Ui.Describe(SidebarButton, Loc.T("Folder list", "Ordnerliste"), PlayerCommand.ToggleSidebar);
-        Ui.Describe(FullscreenListButton, Loc.T("Folder list", "Ordnerliste"), PlayerCommand.ToggleSidebar);
+        foreach (var list in new[] { SidebarButton, FullscreenListButton }) Ui.Describe(list, Loc.T("List: folder and playlist", "Liste: Ordner und Playlist"), PlayerCommand.ToggleSidebar);
+        Ui.Describe(HideListButton, Loc.T("Hide list", "Liste ausblenden"), PlayerCommand.ToggleSidebar);
         Ui.Describe(PinButton, Loc.T("Always on top – click to turn off", "Immer im Vordergrund – zum Ausschalten klicken"), PlayerCommand.AlwaysOnTop);
         Ui.Describe(MinimizeButton, Loc.T("Minimize", "Minimieren"));
         Ui.Describe(CloseButton, Loc.T("Close", "Schließen"));
@@ -41,6 +41,8 @@ public partial class MainWindow
         ShowUpdateState();
         UpdateTitles();
         Library.RefreshTexts();
+        PlaylistView.RefreshTexts();
+        UpdateListTabs();
     }
     private void RefreshButtonTexts()
     {
@@ -51,26 +53,30 @@ public partial class MainWindow
     }
     private void UpdateTitles()
     {
-        var file = _index >= 0 && _index < _files.Count ? _files[_index] : null;
+        var file = _index < 0 ? null : _detached ? _entry?.File : _index < _files.Count ? _files[_index] : null;
         TitleLabel.Text = file?.Name ?? "Luma";
         TitleLabel.ToolTip = file?.Path;
         Title = file is null ? "Luma" : file.Name + " — Luma";
         FullscreenTitle.Text = MiniTitle.Text = file?.Name;
-        FullscreenSubtitle.Text = file is null ? "" : $"{System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(file.Path))}  ·  " + Loc.T($"{_index + 1} of {_files.Count}", $"{_index + 1} von {_files.Count}");
+        var place = _detached ? "" : "  ·  " + Loc.T($"{_index + 1} of {_files.Count}", $"{_index + 1} von {_files.Count}");
+        FullscreenSubtitle.Text = SourceText.Text = file is null ? "" : (_inPlaylist ? PlaylistTitle() : System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(file.Path))) + place;
+        SourceLabel.Visibility = file is null ? Visibility.Collapsed : Visibility.Visible;
+        SourceIcon.Text = _inPlaylist ? "\uE8FD" : "\uE8B7";
+        SourceLabel.ToolTip = _inPlaylist ? Loc.T("Plays from the playlist", "Spielt aus der Playlist") : Loc.T("Plays from the folder", "Spielt aus dem Ordner");
     }
     private void UpdateNavigation()
     {
         bool wrap = _repeat == RepeatMode.Folder && _files.Count > 1;
-        PreviousButton.IsEnabled = _index > 0 || wrap;
-        NextButton.IsEnabled = (_index >= 0 && _index + 1 < _files.Count) || wrap;
+        PreviousButton.IsEnabled = _index >= 0 && NextIndex(-1, wrap) is >= 0 and var previous && previous != _index;
+        NextButton.IsEnabled = _index >= 0 && NextIndex(1, wrap) is >= 0 and var next && (next != _index || _detached);
     }
-    private string RepeatName() => _repeat switch { RepeatMode.Folder => Loc.T("Repeat folder", "Ordner wiederholen"), RepeatMode.File => Loc.T("Repeat this video", "Dieses Video wiederholen"), _ => Loc.T("Repeat off", "Wiederholung aus") };
+    private string RepeatName() => _repeat switch { RepeatMode.Folder => Loc.T("Repeat all", "Alle wiederholen"), RepeatMode.File => Loc.T("Repeat this video", "Dieses Video wiederholen"), _ => Loc.T("Repeat off", "Wiederholung aus") };
     private void UpdateRepeat()
     {
         RepeatButton.Content = _repeat == RepeatMode.File ? "\uE8ED" : "\uE8EE";
         Ui.SetActive(RepeatButton, _repeat != RepeatMode.Off);
         Ui.Describe(RepeatButton, RepeatName(), PlayerCommand.CycleRepeat);
-        Library.AutoNext.IsEnabled = _repeat == RepeatMode.Off;
+        AutoNext.IsEnabled = _repeat == RepeatMode.Off;
         UpdateNavigation();
     }
     private void UpdateSpeed()
@@ -117,7 +123,7 @@ public partial class MainWindow
 
     private void ChooseVideo()
     {
-        var dialog = new OpenFileDialog { Title = Loc.T("Choose a video – the rest of its folder is added", "Video auswählen – der Rest des Ordners kommt dazu"), Filter = FolderQueue.DialogFilter };
+        var dialog = new OpenFileDialog { Title = Loc.T("Choose a video – the rest of its folder is added – or a playlist", "Video auswählen – der Rest des Ordners kommt dazu – oder eine Playlist"), Filter = FolderQueue.DialogFilter };
         if (_currentPath is not null) dialog.InitialDirectory = System.IO.Path.GetDirectoryName(_currentPath);
         if (dialog.ShowDialog(this) == true) _ = OpenVideo(dialog.FileName);
     }
@@ -217,6 +223,7 @@ public partial class MainWindow
             CommandItem(Loc.T("Media information", "Medieninformationen"), "\uE946", PlayerCommand.MediaInfo),
             new Separator(),
             SleepMenu(),
+            AddCurrentItem(),
             CommandItem(Loc.T("Always on top", "Immer im Vordergrund"), "\uE718", PlayerCommand.AlwaysOnTop, Topmost),
             CommandItem(Loc.T("Keyboard shortcuts", "Tastenkürzel"), "\uE765", PlayerCommand.ShowShortcuts),
             Ui.Item(Loc.T("Settings", "Einstellungen"), () => ShowPanel("settings"), "\uE713")]);
@@ -243,9 +250,10 @@ public partial class MainWindow
             CommandItem(_fullscreen ? Loc.T("Exit fullscreen", "Vollbild beenden") : Loc.T("Fullscreen", "Vollbild"), _fullscreen ? "\uE73F" : "\uE740", PlayerCommand.Fullscreen),
             CommandItem(_mini ? Loc.T("Back to the large window", "Zurück zum großen Fenster") : Loc.T("Mini player", "Mini-Player"), _mini ? "\uEE47" : "\uEE49", PlayerCommand.MiniPlayer),
             CommandItem(Loc.T("Always on top", "Immer im Vordergrund"), "\uE718", PlayerCommand.AlwaysOnTop, Topmost),
-            CommandItem(Loc.T("Folder list", "Ordnerliste"), "\uE90D", PlayerCommand.ToggleSidebar, _fullscreen ? _fullscreenSidebar : _sidebarVisible, !_mini),
+            AddCurrentItem(),
+            CommandItem(Loc.T("List: folder and playlist", "Liste: Ordner und Playlist"), "\uE90D", PlayerCommand.ToggleSidebar, _fullscreen ? _fullscreenSidebar : _sidebarVisible, !_mini),
             new Separator(),
-            CommandItem(Loc.T("Open video…", "Video öffnen…"), "\uE838", PlayerCommand.Open),
+            CommandItem(Loc.T("Open video or playlist…", "Video oder Playlist öffnen…"), "\uE838", PlayerCommand.Open),
             CommandItem(Loc.T("Media information", "Medieninformationen"), "\uE946", PlayerCommand.MediaInfo, enabled: !_mini),
             Ui.Item(Loc.T("Settings", "Einstellungen"), () => ShowPanel("settings"), "\uE713", enabled: !_mini)]);
     }
@@ -265,10 +273,10 @@ public partial class MainWindow
             case "info": panel = new(id, Loc.T("Media information", "Medieninformationen"), new MediaInfoPanel(MediaInfo()), 400, ClosePanel); break;
             case "jump": panel = new(id, Loc.T("Jump to time", "Zu Zeitpunkt springen"), new JumpPanel(_clock.Time, _clock.Length, time => { SeekToTime(time); ClosePanel(); ShowPositionOsd(time, ""); }, ClosePanel), 330, ClosePanel); break;
             case "settings":
-                panel = new(id, Loc.T("Settings", "Einstellungen"), new SettingsPanel(_preferences, AutomaticScale(), Library.AutoNext.IsChecked == true,
+                panel = new(id, Loc.T("Settings", "Einstellungen"), new SettingsPanel(_preferences, AutomaticScale(), AutoNext.IsChecked == true,
                     scale => { _preferences.UiScale = scale; Dispatcher.BeginInvoke(() => ApplyScale()); },
                     language => { _preferences.Language = language; UiLanguage.Current.Apply(language); RefreshTexts(); if (_index < 0) _ = Welcome.Show(_preferences); Dispatcher.BeginInvoke(() => { if (OpenPanel?.Id == "settings") ShowPanel("settings"); }); },
-                    next => Library.AutoNext.IsChecked = next,
+                    next => AutoNext.IsChecked = next,
                     history => { _preferences.History = history; if (!history) ClearHistory(); },
                     ClearHistory, _updater, () => _ = InstallUpdate()), 400, ClosePanel); break;
             default: return;
@@ -313,7 +321,7 @@ public partial class MainWindow
     private void ClearHistory()
     {
         _preferences.ClearHistory();
-        Library.ReadHistory(_preferences);
+        ReadHistory();
         _preferences.Save(_settingsPath);
         _ = Welcome.Show(_preferences);
     }

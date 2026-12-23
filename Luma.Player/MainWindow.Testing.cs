@@ -29,4 +29,12 @@ public partial class MainWindow
     internal VideoClock TestClock => _clock;
     internal bool TestEnded => _ended;
     internal bool Interrupted => _interrupted;
+    internal LibVLCSharp.Shared.LibVLC TestVlc => _vlc;
+    internal Playlist TestPlaylist => _playlist;
+    internal bool PlaylistShown => _playlistShown;
+    internal bool InPlaylist => _inPlaylist;
+    internal string? CurrentPath => _currentPath;
+    internal string TestSessionFile => SessionFile;
+    internal void TestDrag(IReadOnlyList<VideoRow>? rows) => _dragged = rows;
+    internal void TestEndDrag() => EndListDrag(true);
 }

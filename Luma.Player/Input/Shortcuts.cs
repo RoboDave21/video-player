@@ -41,6 +41,7 @@ public static class Shortcuts
         New(LoopAB, Key.L), New(Snapshot, Key.S, Shift),
         New(CycleAspectRatio, Key.A), New(CycleCrop, Key.C), New(CycleRepeat, Key.R),
         New(ToggleSidebar, Key.L, Control), New(MiniPlayer, Key.I), New(AlwaysOnTop, Key.T),
+        New(AddToPlaylist, Key.Q), New(SwitchList, Key.P, Control), New(SavePlaylist, Key.S, Control), New(UndoPlaylist, Key.Z, Control),
         New(PlayerCommand.MediaInfo, Key.I, Control), New(ShowShortcuts, Key.F1)
     ];
 
@@ -113,14 +114,26 @@ public static class Shortcuts
             Row(AlwaysOnTop, "Always on top", "Immer im Vordergrund"),
             Row(ToggleSidebar, "Show / hide list", "Liste ein- / ausblenden")
         ]),
+        (Loc.T("Playlist", "Playlist"),
+        [
+            Row(AddToPlaylist, "Add this video", "Dieses Video hinzufügen"),
+            Row(SwitchList, "Switch between folder and playlist", "Zwischen Ordner und Playlist wechseln"),
+            Row(SavePlaylist, "Save the playlist", "Playlist speichern"),
+            Row(UndoPlaylist, "Undo the last change", "Letzte Änderung rückgängig"),
+            // These act on the selected rows, so the list handles them itself while it has the focus.
+            (Loc.T("Move the selection up / down", "Auswahl nach oben / unten"), MoveKeys),
+            (Loc.T("Remove the selection", "Auswahl entfernen"), DeleteKey)
+        ]),
         (Loc.T("General", "Allgemein"),
         [
-            Row(Open, "Open a video", "Video öffnen"),
+            Row(Open, "Open a video or playlist", "Video oder Playlist öffnen"),
             Row(PlayerCommand.MediaInfo, "Media information", "Medieninformationen"),
             (Loc.T("This overview", "Diese Übersicht"), KeyText(ShowShortcuts) + " / ?")
         ])
     ];
 
+    internal static string MoveKeys => "Alt+↑ / Alt+↓";
+    internal static string DeleteKey => Loc.T("Del", "Entf");
     private static (string, string) Row(PlayerCommand command, string english, string german) => (Loc.T(english, german), KeyText(command));
     private static (string, string) Pair(PlayerCommand first, PlayerCommand second, string english, string german) => (Loc.T(english, german), $"{KeyText(first)} / {KeyText(second)}");
 

@@ -4,12 +4,22 @@ using System.Windows.Input;
 using System.Windows.Media.Animation;
 
 namespace Luma;
-/// <summary>A small window in Luma's own look, for the few moments without the main window: a failed start, and installing an update.</summary>
+/// <summary>A small window in Luma's own look, for questions, a failed start, and installing an update.</summary>
 public sealed class NoticeWindow : Window
 {
-    /// <param name="button">Null shows a running bar instead; such a window closes with the program.</param>
-    public NoticeWindow(string heading, string text, string? button)
+    private int _answer;
+    /// <summary>A question over the main window. Returns the number of the button; Escape is the last one.</summary>
+    public static int Ask(Window owner, string heading, string text, params string[] buttons)
     {
+        var window = new NoticeWindow(buttons, heading, text) { Owner = owner, ShowInTaskbar = false };
+        window.ShowDialog();
+        return window._answer;
+    }
+    /// <param name="button">Null shows a running bar instead; such a window closes with the program.</param>
+    public NoticeWindow(string heading, string text, string? button) : this(button is null ? [] : [button], heading, text) { }
+    internal NoticeWindow(string[] buttons, string heading, string text)
+    {
+        _answer = buttons.Length - 1;
         Title = "Luma"; Width = 420; SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = true;
         Background = Ui.Brush("Surface"); Foreground = Ui.Brush("Text"); FontFamily = (System.Windows.Media.FontFamily)FindResource("TextFont"); FontSize = 13;
@@ -34,7 +44,7 @@ public sealed class NoticeWindow : Window
         var note = Parts.Note(text);
         note.FontSize = 13; note.LineHeight = 19; note.Margin = new(40, 8, 0, 0);
         body.Children.Add(note);
-        if (button is null)
+        if (buttons.Length == 0)
         {
             var light = new Border { Width = 110, CornerRadius = new(1.5), Background = Ui.Brush("Accent"), HorizontalAlignment = HorizontalAlignment.Left, RenderTransform = new System.Windows.Media.TranslateTransform() };
             body.Children.Add(new Border { Height = 3, CornerRadius = new(1.5), ClipToBounds = true, Background = Ui.Brush("Stroke"), Margin = new(40, 18, 0, 2), Child = light });
@@ -42,9 +52,16 @@ public sealed class NoticeWindow : Window
         }
         else
         {
-            var close = Parts.Button(button, Close, "AccentButton");
-            close.HorizontalAlignment = HorizontalAlignment.Right; close.MinWidth = 88; close.Margin = new(0, 20, 0, 0); close.IsDefault = close.IsCancel = true;
-            body.Children.Add(close);
+            Width *= UiScale.Value;
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 20, 0, 0) };
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                int number = i;
+                var choice = Parts.Button(buttons[i], () => { _answer = number; Close(); }, i == 0 ? "AccentButton" : null);
+                choice.MinWidth = 88; choice.Margin = new(i == 0 ? 0 : 8, 0, 0, 0); choice.IsDefault = i == 0; choice.IsCancel = i == buttons.Length - 1;
+                row.Children.Add(choice);
+            }
+            body.Children.Add(row);
         }
         Content = body;
         MouseLeftButtonDown += (_, _) => { if (Mouse.LeftButton == MouseButtonState.Pressed) DragMove(); };

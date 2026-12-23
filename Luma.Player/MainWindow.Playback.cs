@@ -4,13 +4,20 @@ using System.Windows;
 using LibVLCSharp.Shared;
 
 namespace Luma;
-// Folder queue, starting and ending videos, seeking, speed and volume.
+// The folder and the playlist as queues, starting and ending videos, seeking, speed and volume.
 public partial class MainWindow
 {
     internal static readonly float[] Speeds = [.25f, .5f, .75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f, 4f];
     private static readonly string[] SubtitleExtensions = [".srt", ".ass", ".ssa", ".vtt", ".sub", ".idx", ".smi"];
     private readonly SemaphoreSlim _transport = new(1);
-    private IReadOnlyList<VideoFile> _files = [];
+    /// <summary>What plays one after the other: the folder of the opened video, or the user's playlist.</summary>
+    private IReadOnlyList<VideoFile> _files => _inPlaylist ? _playlist.Files : _folderFiles;
+    private IReadOnlyList<VideoFile> _folderFiles = [];
+    private string? _folder;
+    private bool _inPlaylist;
+    /// <summary>In a playlist: the playing entry. When it was removed from the list while it plays, _index is the place of the one that comes next (perhaps behind the last).</summary>
+    private PlaylistEntry? _entry;
+    private bool _detached;
     private int _index = -1, _openRequest, _playRequest, _listRequest;
     private string? _currentPath;
     private (string Subtitle, string? Video) _pendingSubtitle;
@@ -27,7 +34,7 @@ public partial class MainWindow
     private DateTime _lastScrubSeek, _scrubHoldUntil, _lastListing;
 
     // ---- Folder ----
-    /// <summary>Opens a video or a folder; a subtitle file is added to the current video. False when it did not start or another one was chosen meanwhile.</summary>
+    /// <summary>Opens a video, a folder or a playlist; a subtitle file is added to the current video. False when it did not start or another one was chosen meanwhile.</summary>
     internal async Task<bool> OpenVideo(string path)
     {
         int request = ++_openRequest;
@@ -35,6 +42,7 @@ public partial class MainWindow
         {
             path = Path.GetFullPath(path);
             if (SubtitleExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) { AddSubtitle(path, _currentPath); return true; }
+            if (PlaylistFile.IsPlaylist(path)) return await OpenPlaylist(path, request);
             var requested = _preferences.Sort;
             // Sorting by length has to open every file. Play first and sort afterwards.
             var read = Task.Run(() =>
@@ -53,73 +61,85 @@ public partial class MainWindow
             var (listing, file) = await read;
             if (_closing || request != _openRequest) return false;
             ShowListing(listing, file, requested);
-            await Play(IndexOf(file), false);
+            ShowList(false);
+            await Play(false, IndexOf(file), false);
             if (listing.Incomplete) _ = RefreshFolder(true);
             return string.Equals(_currentPath, file, StringComparison.OrdinalIgnoreCase);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidDataException or System.Security.SecurityException)
         {
-            if (request == _openRequest) ShowStatus(Loc.T("Could not open the video: ", "Das Video konnte nicht geöffnet werden: ") + ex.Message);
+            if (request == _openRequest) ShowStatus((PlaylistFile.IsPlaylist(path) ? Loc.T("Could not open the playlist: ", "Die Playlist konnte nicht geöffnet werden: ") : Loc.T("Could not open the video: ", "Das Video konnte nicht geöffnet werden: ")) + ex.Message);
             return false;
         }
     }
     private SortOrder? Remembered(string file) => _preferences.FolderSorts.GetValueOrDefault(Path.GetDirectoryName(file)!);
-    private int IndexOf(string? path) => _files.ToList().FindIndex(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
-    private void ShowListing(FolderListing listing, string file, SortOrder requested)
+    private int IndexOf(string? path) => _folderFiles.ToList().FindIndex(f => string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
+    private void ShowListing(FolderListing listing, string file, SortOrder requested) => ShowFolder(listing, Path.GetDirectoryName(file)!, requested);
+    private void ShowFolder(FolderListing listing, string folder, SortOrder requested)
     {
-        var folder = Path.GetDirectoryName(file)!;
         _lastListing = DateTime.UtcNow;
         if (listing.FromExplorer && _preferences.History)
         {
             _preferences.FolderSorts[folder] = listing.Applied;
             while (_preferences.FolderSorts.Count > 500) _preferences.FolderSorts.Remove(_preferences.FolderSorts.Keys.First());
         }
-        _files = listing.Files;
-        Library.Show(folder, _files, requested, listing.Applied, listing.FromExplorer, _preferences);
+        (_folderFiles, _folder) = (listing.Files, folder);
+        Library.Show(folder, _folderFiles, requested, listing.Applied, listing.FromExplorer, _preferences);
+        MarkIncluded();
         _watcher.Watch(folder);
     }
     /// <summary>Reads the folder again for a new sort or changed files. The playing video stays selected and keeps running.</summary>
     internal async Task RefreshFolder(bool sortChanged)
     {
-        if (_currentPath is not { } path || _index < 0 || _closing) return;
+        if (_folder is not { } folder || _closing) return;
         int request = ++_listRequest;
         var requested = _preferences.Sort;
-        var candidates = _files.Select(f => f.Path).Prepend(path).ToList();
+        // The playing file belongs to the list even if it has no video extension.
+        var playing = _index >= 0 && !_inPlaylist ? _currentPath : null;
         FolderListing? listing = null;
         try
         {
-            var read = Task.Run(() => candidates.FirstOrDefault(File.Exists) is { } any ? FolderQueue.Read(any, requested, Remembered(path)) : null);
+            var remembered = _preferences.FolderSorts.GetValueOrDefault(folder);
+            var read = Task.Run(() => File.Exists(playing) ? FolderQueue.Read(playing, requested, remembered) : FolderQueue.ReadFolder(folder, requested, remembered));
             if (sortChanged && await Task.WhenAny(read, Task.Delay(500)) != read && request == _listRequest) Library.SetSorting(true);
             listing = await read;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         _lastListing = DateTime.UtcNow;
         if (request == _listRequest) Library.SetSorting(false);
-        if (listing is null || request != _listRequest || _closing || _index < 0 || !string.Equals(Path.GetDirectoryName(path), Path.GetDirectoryName(_currentPath), StringComparison.OrdinalIgnoreCase)) return;
+        if (listing is null || request != _listRequest || _closing || !string.Equals(folder, _folder, StringComparison.OrdinalIgnoreCase)) return;
+        bool plays = _index >= 0 && !_inPlaylist;
         // A playing file that was deleted or renamed keeps its place until another one is chosen.
-        if (!listing.Files.Any(f => string.Equals(f.Path, _currentPath, StringComparison.OrdinalIgnoreCase)))
+        if (plays && !listing.Files.Any(f => string.Equals(f.Path, _currentPath, StringComparison.OrdinalIgnoreCase)))
         {
             var files = listing.Files.ToList();
-            files.Insert(Math.Min(_index, files.Count), _files[_index]);
+            files.Insert(Math.Min(_index, files.Count), _folderFiles[_index]);
             listing = listing with { Files = files };
         }
-        if (!sortChanged && _files.SequenceEqual(listing.Files)) return;
-        ShowListing(listing, _currentPath!, requested);
-        _index = IndexOf(_currentPath);
-        Library.SetPlaying(_index, sortChanged);
+        if (!sortChanged && _folderFiles.SequenceEqual(listing.Files)) return;
+        ShowFolder(listing, folder, requested);
+        if (plays) _index = IndexOf(_currentPath);
+        Library.SetPlaying(plays ? _index : -1, sortChanged);
         UpdateNavigation();
         UpdateTitles();
     }
 
     // ---- Starting and ending ----
-    internal void PlayIndex(int index, bool fromStart = false) => _ = Play(index, fromStart);
-    private async Task Play(int index, bool fromStart)
+    internal void PlayIndex(int index, bool fromStart = false) => _ = Play(_inPlaylist, index, fromStart);
+    /// <summary>The current video once more. It need not be in the playlist any longer.</summary>
+    private void Replay(bool fromStart = false) => _ = Play(_inPlaylist, _index, fromStart, again: true);
+    /// <param name="direction">Where to go on when a file of the playlist is missing.</param>
+    private async Task Play(bool playlist, int index, bool fromStart, int direction = 1, bool again = false)
     {
-        if (index < 0 || index >= _files.Count || _closing) return;
+        var files = playlist ? _playlist.Files : _folderFiles;
+        if (!(again && _detached) && (index < 0 || index >= files.Count) || _closing) return;
         SavePreferences();
         int request = ++_playRequest;
         ++_openRequest;
-        var path = _files[index].Path;
+        var path = again && _detached ? _currentPath! : files[index].Path;
+        if (!(again && _detached)) (_entry, _detached) = (playlist ? _playlist.Entries[index] : null, false);
+        _inPlaylist = playlist;
+        int skipTo = -1;
         long interruptedAt = _interrupted && path == _currentPath && !fromStart ? _lastTime : 0;
         (_index, _currentPath, _stamp, _pendingResume, _ended, _interrupted, _seeking, _switching, _applyOnPlay, _infoStale) = (index, path, null, 0, false, false, false, true, true, true);
         if (fromStart) _preferences.Positions.Remove(path);
@@ -141,6 +161,15 @@ public partial class MainWindow
             if (request != _playRequest || _closing) return;
             _stamp = stamp;
             UseMeasured(reading.IsCompleted ? reading.Result : null);
+            if (stamp is null && _entry is not null && !_detached)
+            {
+                _entry.Missing = true;
+                skipTo = NextIndex(direction, _repeat == RepeatMode.Folder);
+                PlaylistView.Refresh();
+                UpdateNavigation();
+                if (skipTo < 0) { _switching = false; _features.Resume(); ShowStatus(Loc.T("File not found: ", "Datei nicht gefunden: ") + path); }
+                return;
+            }
             _pendingResume = interruptedAt > 2000 ? interruptedAt : fromStart || !_preferences.Resume ? 0 : _preferences.ResumeTime(path, stamp);
             (_lastTime, _lastLength, _soughtTo) = (0, 0, 0);
             // Without its native surface VLC opens a window of its own; right after start-up the surface may not exist yet.
@@ -157,7 +186,11 @@ public partial class MainWindow
             if (_measured is { Cut: true }) ShowStatus(Loc.T($"This file is incomplete. The video ends at {Ui.Time(_measured.Ms)}.", $"Diese Datei ist unvollständig. Das Video endet bei {Ui.Time(_measured.Ms)}."));
             if (!reading.IsCompleted) _ = UseLate(reading, request);
         }
-        finally { _transport.Release(); }
+        finally
+        {
+            _transport.Release();
+            if (skipTo >= 0) { _ = Play(true, skipTo, fromStart, direction); ShowStatus(Loc.T("Skipped, the file is missing: ", "Übersprungen, die Datei fehlt: ") + System.IO.Path.GetFileName(path)); }
+        }
     }
     private StreamLength? _measured;
     private void UseMeasured(StreamLength? length) { _measured = length; _clock.Reset(length); }
@@ -174,7 +207,7 @@ public partial class MainWindow
         SetSeek(0);
         Seek.IsEnabled = MiniSeek.IsEnabled = FrameButton.IsEnabled = false;
         Seek.SetMarks([]); Seek.SetLoop(null, null);
-        Library.SetPlaying(_index, true);
+        ShowPlayingRow(true);
         UpdateNavigation();
         UpdateTitles();
         UpdateLayoutState();
@@ -193,9 +226,12 @@ public partial class MainWindow
         SavePreferences();
         int request = ++_playRequest;
         ++_openRequest; ++_listRequest;
-        (_index, _currentPath, _switching, _interrupted, _files) = (-1, null, true, false, []);
+        (_index, _currentPath, _switching, _interrupted) = (-1, null, true, false);
+        (_folderFiles, _folder, _inPlaylist, _entry, _detached, _startList) = ([], null, false, null, false, false);
         _features.Suspend();
         Library.SetSorting(false);
+        Library.Close();
+        ShowPlayingRow(false);
         _watcher.Watch(null);
         _preview?.SetMedia(null, null);
         ClosePanel();
@@ -215,13 +251,13 @@ public partial class MainWindow
         if (_lastLength - reached > 10000 || (_lastLength <= 0 && _stamp is null)) { PlaybackInterrupted(reached); return; }
         _ended = true;
         RememberPosition();
-        Library.ReadHistory(_preferences);
+        ReadHistory();
         bool sleep = _sleep.AtEndOfVideo;
         _sleep.AtEndOfVideo = false;
         if (sleep) RevealControls();
-        else if (_repeat == RepeatMode.File) PlayIndex(_index, true);
-        else if (_repeat == RepeatMode.Folder) PlayIndex((_index + 1) % _files.Count, true);
-        else if (Library.AutoNext.IsChecked == true && _index + 1 < _files.Count) PlayIndex(_index + 1);
+        else if (_repeat == RepeatMode.File) Replay(true);
+        else if (_repeat == RepeatMode.Folder && NextIndex(1, true) is >= 0 and var first) PlayIndex(first, true);
+        else if (AutoNext.IsChecked == true && NextIndex(1, false) is >= 0 and var next) PlayIndex(next);
         else RevealControls();
     }
     private void PlaybackInterrupted(long time)
@@ -230,14 +266,14 @@ public partial class MainWindow
         _lastTime = _pendingResume > 0 ? _pendingResume : time;
         _interrupted = true;
         _sleep.AtEndOfVideo = false;
-        Library.ReadHistory(_preferences);
-        ShowStatus(Loc.T("The video stopped before its end. Is the drive still connected?", "Das Video ist vorzeitig abgebrochen. Ist das Laufwerk noch verbunden?"), Loc.T("Try again", "Erneut versuchen"), () => { if (_interrupted) PlayIndex(_index); });
+        ReadHistory();
+        ShowStatus(Loc.T("The video stopped before its end. Is the drive still connected?", "Das Video ist vorzeitig abgebrochen. Ist das Laufwerk noch verbunden?"), Loc.T("Try again", "Erneut versuchen"), () => { if (_interrupted) Replay(); });
         RevealControls();
     }
     private void PlaybackFailed()
     {
         if (_closing || _index < 0) return;
-        ShowStatus(Loc.T("This video could not be played.", "Dieses Video konnte nicht abgespielt werden."), _index + 1 < _files.Count ? Loc.T("Next video", "Nächstes Video") : null, () => Navigate(1));
+        ShowStatus(Loc.T("This video could not be played.", "Dieses Video konnte nicht abgespielt werden."), NextIndex(1, false) >= 0 ? Loc.T("Next video", "Nächstes Video") : null, () => Navigate(1));
         RevealControls();
     }
     private void RememberPosition()
@@ -254,18 +290,27 @@ public partial class MainWindow
     }
     internal bool Navigate(int direction)
     {
-        if (_files.Count == 0 || _index < 0) return false;
-        int target = _index + direction;
-        if (_repeat == RepeatMode.Folder) target = (target + _files.Count) % _files.Count;
-        if (target < 0 || target >= _files.Count) return false;
-        PlayIndex(target);
+        if (_index < 0 || NextIndex(direction, _repeat == RepeatMode.Folder) is not (>= 0 and var target)) return false;
+        _ = Play(_inPlaylist, target, false, direction);
         return true;
+    }
+    /// <summary>The next video that can be played, or -1. Missing files and internet addresses in a playlist are passed over.</summary>
+    private int NextIndex(int direction, bool wrap)
+    {
+        int count = _files.Count, at = _detached && direction > 0 ? _index : _index + direction;
+        for (int i = 0; i < count; i++, at += direction)
+        {
+            if (wrap) at = (at % count + count) % count;
+            if (at < 0 || at >= count) return -1;
+            if (!_inPlaylist || _playlist.Entries[at].Playable) return at;
+        }
+        return -1;
     }
     internal void TogglePlay()
     {
         if (_index < 0) { ChooseVideo(); return; }
         if (_switching) return;
-        if (_ended || (!_player.IsPlaying && _player.State != VLCState.Paused)) PlayIndex(_index);
+        if (_ended || (!_player.IsPlaying && _player.State != VLCState.Paused)) Replay();
         else _player.Pause();
         RevealControls();
     }
@@ -402,11 +447,11 @@ public partial class MainWindow
             {
                 _clock.Seek(resume);
                 Sought(resume);
-                ShowStatus(Loc.T("Resumed at ", "Weiter bei ") + Ui.Time(resume), Loc.T("Start over", "Von vorn"), Restart);
+                ShowResumed(resume);
             }
         }
         _features.Tick();
-        if ((DateTime.UtcNow - _lastSave).TotalSeconds >= 5) { SavePreferences(); if (Library.IsVisible) Library.ReadHistory(_preferences); }
+        if ((DateTime.UtcNow - _lastSave).TotalSeconds >= 5) { SavePreferences(); if (SidebarContent.IsVisible) ReadHistory(); CheckMissingAgain(); }
         PlayGlyph.Kind = MiniPlayGlyph.Kind = playing ? GlyphKind.Pause : GlyphKind.Play;
         // A hidden bar needs no repainting; the overlay is expensive to update at 4K.
         if (!(_controlsHidden || WindowState == WindowState.Minimized)) UpdateBar(length, seekable);

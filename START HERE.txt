@@ -5,6 +5,22 @@ LUMA – DEIN VIDEO-PLAYER
 2. "Video öffnen" klicken oder ein Video in das Fenster ziehen.
 3. Rechts erscheinen alle Videos aus demselben Ordner.
 
+EIGENE PLAYLIST
+
+Rechts oben zwischen "Ordner" und "Playlist" umschalten. Das kleine goldene
+Dreieck zeigt, welche der beiden Listen gerade läuft. Umschalten zum
+Nachsehen unterbricht nichts.
+
+Füllen:     Videos oder ganze Ordner auf die Playlist ziehen, in der
+            Ordnerliste auf das + neben einem Video klicken, oder oben in
+            der Playlist auf das +. Die Taste Q fügt das laufende Video hinzu.
+Ordnen:     mit der Maus an eine andere Stelle ziehen.
+Entfernen:  das x neben dem Video. Strg+Z macht es rückgängig.
+Speichern:  "Speichern" legt eine .m3u8-Datei an, die auch VLC öffnet.
+            Gespeicherte Playlists stehen auf der Startseite.
+
+Auch ohne Speichern ist die Playlist beim nächsten Start noch da.
+
 SORTIERUNG
 
 "Wie im Explorer" übernimmt die Reihenfolge des Explorer-Fensters, das den
@@ -29,6 +45,8 @@ I                    Mini-Player
 E                    ein Bild vorwärts
 L                    Abschnitt wiederholen (Anfang, Ende, aus)
 Umschalt+S           Standbild speichern (Bilder\Luma)
+Q                    Video zur Playlist hinzufügen
+Strg+P               zwischen Ordner und Playlist wechseln
 
 Rechtsklick auf das Video zeigt alle weiteren Funktionen.
 

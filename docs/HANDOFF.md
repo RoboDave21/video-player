@@ -19,6 +19,20 @@ The owner asked for a new design sized for 4K at 150 %, Explorer's sort order, a
 - **Nothing in the look of Windows:** the owner notices every foreign window. Menus, text field menus and lists are styled in `Themes/`; messages without the main window use `Controls/NoticeWindow`; updates run without the installer's own window. Only the file dialog belongs to Windows; it is dark when Windows is. The first installation shows `Assets/Luma.splash.png`, made by `--make-icon` as well.
 - **Language:** `Loc.T(english, german)` everywhere.
 
+## Playlists (after 2.0.0, for 2.1.0)
+
+The owner wanted the folder to stay the normal playlist, plus playlists of their own that are filled by dragging, saved as a file as in VLC, and easy to switch to. Decisions:
+
+- Two tabs, **Ordner** and **Playlist**. The selected tab is what you see; the gold triangle is what plays. Looking never changes playback, choosing a video does. If the chosen video is already playing from the other list, it goes on without interruption and only the list changes.
+- Opening a video means its folder and leaves the playlist alone. Opening a playlist file means the playlist, and it goes on with the entry watched last. Dropping on the video opens, dropping on the list adds.
+- There is one current playlist. It is kept in `playlist.json` next to the settings, so nothing is lost without saving. The question about unsaved changes comes only when another playlist would take its place.
+- Removing the entry that is playing does not stop it; its follower comes next. Missing files stay, are marked and skipped. Duplicates are left out, with "add anyway".
+- Sorting belongs to the folder. The playlist has its own order, a filter, and "sort by name" as a single step that can be undone.
+- Saving always writes `.m3u8` in UTF-8 without asking for a format. `.m3u` and `.xspf` are read; saving one leads to "save as". Files below the playlist's folder are written relative, others absolute.
+- VLC treats a relative line as part of an address: `%20` is decoded and `#` cuts the rest off, while drive and network paths are taken literally. `PlaylistFile` writes and reads accordingly; keep that when changing it.
+
+Accepted limits: internet addresses are kept but not played; a folder adds at most 5000 videos; a playlist file changed by another program while it is open in Luma is overwritten when saving.
+
 ## Problems and their causes
 
 **Keyboard dead in fullscreen.** One click on the video was enough. LibVLCSharp puts overlay content into a separate top-level window; the click activated it, and handlers on the main window never saw a key. `KeyboardRouter` now takes key messages from the thread before WPF dispatches them, whichever window has the focus. Do not add `KeyDown` handlers for player commands. The router also stops Alt and F10 from starting Windows' invisible menu mode and gives the focus back when VLC's own video window takes it.
@@ -54,17 +68,19 @@ Luma is public under the MIT license. Installed copies update from GitHub releas
 
 ## Data
 
-`%LOCALAPPDATA%\LumaPlayer\settings.json` holds settings, up to 300 positions (path, size, date), finished videos and the last Explorer sort per folder. Old files still load. Tests use their own file. Never publish or print the owner's settings, file names or media.
+`%LOCALAPPDATA%\LumaPlayer\settings.json` holds settings, up to 300 positions (path, size, date), finished videos, recent playlists and the last Explorer sort per folder. `playlist.json` beside it holds the current playlist. Old files still load. Tests use their own file. Never publish or print the owner's settings, file names or media.
 
 ## Verification
 
 State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
-**Automated:** `test.ps1` passes all 560 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
+**Automated:** `test.ps1` passes all 710 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 
 Release 2.0.0 is public. Its installer was downloaded again and is identical to the tested build; a program posing as version 1.9.0 found and downloaded it from GitHub without signing in. Right after publishing it can take a minute until GitHub shows the new version.
+
+The `playlist` group covers files, folders, editing, undo, playing, missing files, the question about unsaved changes and restoring after a start. It calls the drop functions directly; no drag from a real Explorer window took place. A playlist saved by the test was also opened in the installed VLC 3.0.24, which found every existing file in it, including names with umlauts, `#` and `%`.
 
 The `formats` group converts the sample into ts, m2ts, mpg, vob, avi, wmv, mkv, mov and flv, cuts copies off, and checks skipping by key and by dragging in each of them. The changed length and seek code was also checked against a real 13 GB .m2ts whose last tenth is missing, in a small program outside Luma. WebM is not covered, because the shipped engine has no encoder for it. The crash at the end of a video with `--vout=dummy` is a VLC problem of that output only; Luma does not use it.
 
@@ -74,6 +90,7 @@ The `formats` group converts the sample into ts, m2ts, mpg, vob, avi, wmv, mkv, 
 
 - Installing 2.0.0 by double-click with the Windows warning, the default player button, and the first real update from 2.0.0 to a later version in the main window.
 - Real keys and mouse in this build: click into the fullscreen video, then arrows, Space and Escape; Alt+Tab; media keys; dragging the timeline or a maximized title bar.
+- Playlists by real mouse: dragging from Explorer onto the list and the tab, reordering, the Windows dialogs for adding, opening and saving, "Open with" for a playlist file, and playlists on network drives.
 - Changing the sort in an open Explorer window while Luma runs, by real mouse. The automated checks cover reading it.
 - Monitors with different scaling, network shares, a drive that disappears, folders with hundreds of large files.
 - How equalizer and audio delay sound; deinterlacing with interlaced material.
