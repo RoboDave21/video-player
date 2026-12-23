@@ -1,14 +1,10 @@
-# Set up and build on another PC
+# Development
 
-## Use the app
-
-Download Luma-win-x64.zip from this repository's GitHub Releases page while signed in with access to this private repository. Extract the entire ZIP, then open Luma/Luma.exe. Keep its accompanying files together. It includes the .NET runtime and VLC libraries; desktop VLC is not required. This personal build is unsigned.
-
-Videos and playback history are not in GitHub. Copy videos separately if desired. The player creates fresh settings on the new PC. You can optionally copy %LOCALAPPDATA%/LumaPlayer/settings.json while Luma is closed, but resume bookmarks use absolute paths and file metadata and may not match on the new PC.
+To only use Luma, install it as described in the [README](../README.md).
 
 ## Develop or use an AI coding assistant
 
-Use Windows x64 (Windows 11 is the visual baseline), Git and the .NET 10 SDK. The SDK is needed to build; the runtime alone is insufficient. Get the SDK from https://dotnet.microsoft.com/download/dotnet/10.0 . Sign into GitHub with repository access before cloning. No API keys, server, database, npm installation or paid service is required.
+Use Windows x64 (Windows 11 is the visual baseline), Git and the .NET 10 SDK. The SDK is needed to build; the runtime alone is insufficient. Get the SDK from https://dotnet.microsoft.com/download/dotnet/10.0 . No API keys, server, database, npm installation or paid service is required.
 
 In PowerShell:
 
@@ -20,7 +16,7 @@ dotnet --version
 .\dist\Luma\Luma.exe
 ```
 
-build.ps1 uses .tools/dotnet/dotnet.exe if present, otherwise dotnet from PATH. The original machine used SDK 10.0.401. The local SDK is not uploaded; a compatible .NET 10 SDK can restore/publish the project. NuGet downloads LibVLCSharp.WPF 3.10.1 and VideoLAN.LibVLC.Windows 3.0.23.1 on the first build, so internet access is needed then. The tracked matching samplerate plugin is copied automatically by the csproj. No required project files live outside the checkout.
+build.ps1 uses .tools/dotnet/dotnet.exe if present, otherwise dotnet from PATH. The original machine used SDK 10.0.401. The local SDK is not uploaded; a compatible .NET 10 SDK can restore/publish the project. NuGet downloads LibVLCSharp, LibVLC and Velopack on the first build, so internet access is needed then. The tracked matching samplerate plugin is copied automatically by the csproj. No required project files live outside the checkout.
 
 If local policy prevents running PowerShell scripts, the equivalent build command is:
 
@@ -30,7 +26,7 @@ dotnet publish .\Luma.Player\Luma.Player.csproj -c Release -r win-x64 --self-con
 
 Output is dist/Luma. Open Luma.cmd is a location-independent launcher after building. The old .lnk shortcut was machine-specific and is ignored. Close Luma before publishing over its directory to avoid locked DLLs.
 
-Read AGENTS.md and docs/HANDOFF.md before editing. MainWindow.xaml and App.xaml control the interface; MainWindow.xaml.cs controls playback. This is a code-behind WPF app, not a web app or VLC's desktop source tree.
+Read AGENTS.md and docs/HANDOFF.md before editing. docs/ARCHITECTURE.md maps the source files. This is a code-behind WPF app, not a web app or VLC's desktop source tree.
 
 ## Verification
 
@@ -40,17 +36,35 @@ After building, supply your own MP4 with audio, over 30 seconds long, with visib
 .\test.ps1 -SampleVideo 'C:\path\to\sample.mp4'
 ```
 
-The script creates isolated fixtures and reports under test-output/run-<id>. It copies the sample under three naturally sortable filenames and adds a non-video file and subfolder. It launches the real player in smoke-test mode, waits up to three minutes, prints the report and fails if checks fail. Use an interactive Windows desktop with working video/audio facilities. The test briefly plays before muting and moves/maximizes windows. Personal settings are not overwritten. Outputs and samples are excluded from Git.
+The script copies the sample into isolated fixture folders under test-output/run-<id> and starts the real player once per test group. Independent groups run at the same time in windows outside the visible screen; the `window` group shows its window and needs the focus, so it runs alone at the end. `-Only playback,library` runs selected groups. Put a `features.mkv` with chapters, two audio tracks and a subtitle next to the sample to include those checks. Personal settings are not touched. Outputs and samples are excluded from Git.
 
-The baseline contains 56 checks. Frame-step checks compare decoded snapshots, so still/black frames around the seek position are unsuitable. The original fixture was a roughly 33-second Big Buck Bunny trailer; it and the owner's movies are not redistributed. A different sample can expose timing/codec differences; investigate failures rather than weakening checks automatically.
+For design work, `Luma.exe --ui-shots <folder with at least 3 videos> <output folder> [4k|hd|min|en]` saves a picture of every window state at 150 %, without showing the window.
 
-Also manually check dragging the seek thumb while playing and paused, both repeat modes, frame-step, speed/track menus in fullscreen, idle hide/reveal without resize, maximized titlebar dragging, taskbar clearance and different DPI/monitor arrangements. Automated helper calls do not prove all mouse-event paths.
+Frame-step checks compare decoded snapshots, so still/black frames around the seek position are unsuitable. The original fixture was a roughly 33-second Big Buck Bunny trailer; it and the owner's movies are not redistributed. A different sample can expose timing/codec differences; investigate failures rather than weakening checks automatically.
 
-## Packaging
+Also check by hand: click into the video in fullscreen and use the keyboard, Alt+Tab away and back, media keys, dragging the timeline while playing and paused, menus in fullscreen, dragging a maximized title bar, and moving the window between monitors with different scaling. Automated checks do not prove every real mouse and keyboard path.
 
-Source, scripts, docs, notices and the required native plugin are committed. SDKs, build output, test media/reports, personal preferences and machine-specific shortcuts are excluded. A portable ZIP is attached to the baseline release so the app can be used without building. Later source edits require a new build and release asset; Git does not update the ZIP automatically.
+`./test-install.ps1` builds two versions of a test copy, installs the first into `test-output`, updates it from a local folder and removes it again. The copy has its own name and leaves the real Luma and its settings alone.
 
-Retain native license files and THIRD-PARTY-NOTICES.md when packaging. The owner has not chosen a project-wide license. The repository is private at initial upload; public distribution and formal licensing are separate future decisions.
+## Releasing
+
+Only a release reaches installed copies; a push alone does not.
+
+1. Raise `<Version>` in `Luma.Player/Luma.Player.csproj` and add a section to `CHANGELOG.md`.
+2. Commit and push to `main`.
+3. `./release.ps1 -Publish`. It builds, runs `test.ps1` and `test-install.ps1`, packs the installer and publishes it as `v<version>` with the signed-in GitHub CLI. Without `-Publish` it stops before the upload.
+
+Each release holds the installer, a portable ZIP, a full package and from the second installer release on a small `delta` package with only the changes. Do not delete or rename these files or `releases.win.json`: installed copies need them. The package id `Luma` must stay, otherwise existing copies no longer find updates.
+
+The installer puts Luma into `%LOCALAPPDATA%\Luma\current`. Settings are in `%LOCALAPPDATA%\LumaPlayer` and survive updates and uninstalling.
+
+## Updating VLC
+
+`.github/workflows/check-components.yml` looks every Monday for new versions of LibVLC, LibVLCSharp and Velopack and opens an issue. GitHub pauses scheduled workflows after 60 days without activity in a public repository; it can be switched on again on the Actions page.
+
+1. Raise the package version in the project file.
+2. Take `libsamplerate_plugin.dll` from the official VLC archive of exactly the same version, compare the engine DLLs, and update `Luma.Player/native/README.md` and `SampleratePluginVersion`. The build stops if they differ.
+3. Update versions and source links in `THIRD-PARTY-NOTICES.md`, run `test.ps1`, then release.
 
 ## Prompt for a new AI session
 

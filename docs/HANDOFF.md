@@ -1,100 +1,81 @@
-# Project handoff — Luma
+# Project handoff: Luma 2
 
-Start here if you are continuing this project without the original conversation. Read README.md for user controls, then this file, docs/DEVELOPMENT.md, and AGENTS.md. This document describes the September 21, 2026 baseline; inspect the code when changing behavior.
+Start here if you continue without the earlier conversation. Then read [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](../AGENTS.md). Describes the state of December 23, 2026.
 
-## Purpose and product direction
+## Purpose
 
-Luma is an independent Windows desktop video player using VLC's playback engine, not a fork of VLC's desktop interface. The original problem: opening a single movie in VLC does not automatically create a queue of the other videos in that folder. Luma scans that folder, selects the opened file, and supports previous/next without a manually prepared playlist.
+Luma is a personal Windows player for local videos. Original reason: VLC does not queue the other videos of a folder when one is opened. The owner is not a programmer, speaks German, uses two 4K monitors at 150 % and has folders with hundreds of files of 10 GB and more. Explain outcomes plainly and deliver a runnable build. Reliable playback and a clear interface matter more than many functions.
 
-The owner is not a programmer. Explain changes in everyday language and deliver a runnable build. The interface currently uses English; the conversation and quick-start guide have also used German. Luma is a provisional name; branding can change later. Core playback is mostly sufficient for the owner's needs. Prioritize reliable playback and a polished interface over adding lots of features.
+Luma is native .NET 10 WPF on LibVLC. It is not an Electron app.
 
-Design direction: nearly black/charcoal surfaces, blue accents, clean macOS-inspired spacing and controls, rounded window corners and a subtle outline. Keep ordinary maximize separate from true fullscreen. In fullscreen, controls must float over the video and never change its size when shown or hidden.
+## The December 2026 overhaul
 
-## Current capabilities
+The owner asked for a new design sized for 4K at 150 %, Explorer's sort order, a keyboard that works in fullscreen, useful VLC functions and current versions. The code was split into Library, Playback, Input and Interface, see ARCHITECTURE.md.
 
-- Open a local video using the file picker, drag and drop, a command-line path, or Windows Open with.
-- Automatically list supported videos in the same folder, naturally sorted by filename (2 before 10), without recursion. It does not follow Explorer's currently selected sort column.
-- Previous/next buttons and optional Auto next at the end. No wrap with repeat off.
-- Repeat cycles Off -> Folder -> File -> Off. Folder wraps at the end; File restarts the same file. Repeat overrides Auto next without discarding the user's Auto next preference.
-- Play/pause, volume, mute, seeking, exactly ten-second arrow-key seeks, forward-only frame stepping, and speed from 0.25x to 2x.
-- The separate frame button is a momentary action, not a toggle. The owner explicitly confirmed one frame FORWARD. Repeat-one has its own icon and meaning.
-- Drag scrubbing pauses temporarily and resumes only if playback was previously running.
-- Audio/subtitle track menus, external subtitle loading, folder sidebar, fullscreen, and custom window chrome.
-- Resume bookmarks and preferences saved locally. Opening a second process forwards the path to the existing window.
+- **Engine:** LibVLC 3.0.24 and LibVLCSharp 3.10.2, with the matching samplerate plugin.
+- **Scaling:** per-monitor DPI awareness (`app.manifest`) plus an own control scale (`UiScale`). Automatic gives 100 % on a 4K screen at 150 % Windows scaling. The owner tried 125 % and 110 %, found both too big, and called 100 % right.
+- **Look:** "projector light in a dark cinema", because the owner found blue worn out. All colours are in `Themes/Palette.xaml`. The played part of the timeline runs from ember to gold; the A-B range is teal so that it stands out. The icon (`Assets/Luma.ico`) is drawn by `Controls/LumaMark.cs`; after changing it run `Luma.exe --make-icon Luma.Player\Assets\Luma.ico` and build again.
+- **Owner's rules for the bar:** a gap between timeline and play button, so that neither is hit by mistake; the skip message appears only in fullscreen and the mini player; a maximized window has no edge.
+- **Nothing in the look of Windows:** the owner notices every foreign window. Menus, text field menus and lists are styled in `Themes/`; messages without the main window use `Controls/NoticeWindow`; updates run without the installer's own window. Only the file dialog belongs to Windows; it is dark when Windows is. The first installation shows `Assets/Luma.splash.png`, made by `--make-icon` as well.
+- **Language:** `Loc.T(english, german)` everywhere.
 
-## Code map and runtime behavior
+## Problems and their causes
 
-| File | Responsibility |
-| --- | --- |
-| Luma.Player/App.xaml | Shared dark colors, button/menu/list/slider templates and keyboard focus visuals. |
-| Luma.Player/App.xaml.cs | Startup, single-instance routing, application-level errors, smoke-test entry paths. |
-| Luma.Player/MainWindow.xaml | Header, video, folder queue, playback controls and fullscreen overlay host. |
-| Luma.Player/MainWindow.xaml.cs | Playback orchestration, events, seeking, repeat, menus, fullscreen, bookmarks. |
-| Luma.Player/FolderQueue.cs | Extension filtering and Windows natural filename sorting via StrCmpLogicalW. |
-| Luma.Player/Preferences.cs | JSON settings, bookmark validation and persistence; RepeatMode enum. |
-| Luma.Player/SingleInstance.cs | Per-user mutex and current-user-only named pipe, JSON arguments, acknowledgement/timeouts. |
-| Luma.Player/WindowAppearance.cs | DWM corners/border and WM_GETMINMAXINFO monitor work-area handling. |
-| Luma.Player/SmokeTest.cs | In-process integration checks using actual LibVLC playback and separate-process forwarding. |
-| Luma.Player/native/ | Required matching samplerate plugin, license and provenance. |
-| build.ps1 | Self-contained Windows x64 publish into dist/Luma. |
+**Keyboard dead in fullscreen.** One click on the video was enough. LibVLCSharp puts overlay content into a separate top-level window; the click activated it, and handlers on the main window never saw a key. `KeyboardRouter` now takes key messages from the thread before WPF dispatches them, whichever window has the focus. Do not add `KeyDown` handlers for player commands. The router also stops Alt and F10 from starting Windows' invisible menu mode and gives the focus back when VLC's own video window takes it.
 
-MainWindow owns LibVLC and MediaPlayer. Native callbacks that affect WPF are marshalled onto the Dispatcher. A 250 ms UI timer updates controls, applies pending resume/speed and manages idle visibility; positions are saved periodically and on navigation/close. Do not perform UI work directly from LibVLC callbacks. Opening a folder is asynchronous and uses a request counter to reject outdated results.
+**Explorer order.** Windows stores no simple "current sort" for a folder. `ExplorerView` asks an open Explorer window or tab for its actual item order through the shell's COM interfaces, on its own thread with a 1.5 s limit, read-only. Without an open window the remembered sort of that folder is used, then the name. Files opened from the desktop, a library or search results have no matching window either.
 
-LibVLC renders through a native child window. Ordinary WPF siblings cannot reliably overlay it due to native-window airspace. Fullscreen therefore reparents the SAME Controls element from DockedControlsHost into FullscreenControlsHost inside VideoView's supported overlay content. Fade opacity and disable hit testing to hide it; do not collapse layout rows to hide controls. Menus, scrubbing and mouse presence over controls inhibit idle hiding. Keyboard events are handled on overlay controls as well as the main window and must not execute twice.
+**M2TS sound with changing pitch** (September). The NuGet runtime lacks `libsamplerate_plugin.dll` and falls back to a poor resampler. Keep the plugin, its copy rule and `--audio-resampler=samplerate` together, and replace the plugin with every LibVLC update; see `Luma.Player/native/README.md`.
 
-Scrubbing uses mouse capture and explicit mouse position mapping. BeginScrub remembers play/pause state; ScrubTo updates the preview and throttles VLC seeks to about 80 ms; EndScrub commits the last position and restores playback when appropriate. Timer updates are suppressed during dragging and briefly after the final seek so delayed VLC timestamps cannot snap the thumb back. Tests invoke this logic directly; retain manual mouse checks as well.
+**VLC 3.0.24 limits.** Deinterlacing and picture adjustment together leak memory and crash, so each switches the other off. Snapshots with picture adjustment come out green, so the adjustment pauses for about 0.2 s. `--no-snapshot-preview` and `--no-osd` keep VLC from drawing over the video after a snapshot.
 
-WindowChrome provides native caption dragging, including restore-on-drag from maximized state. Header buttons opt out of caption hit testing. WM_GETMINMAXINFO uses the current monitor's WORK area for maximize and full MONITOR area for fullscreen, in native pixels. DWM corner attributes work on Windows 11; older versions may ignore them.
+**Video in a window of its own.** Opened with a file, Luma called `Play` before `VideoView` had created its native surface (`MediaPlayer.Hwnd` was 0), and VLC opened its own "Direct3D11 output" window. This happened at every start by double-click. `Play` now waits for the surface; the first video of every test group checks it.
 
-Settings live in %LOCALAPPDATA%/LumaPlayer/settings.json, not in the repository. They include volume, speed, repeat, Auto next, sidebar, dimensions/maximized state and up to 300 bookmarks. Bookmarks use absolute paths plus file size and modification timestamp; replaced files invalidate them, and completed videos lose their bookmark. Writes use a temporary file then replace the JSON. Smoke tests use a separate settings file beside their report. Do not publish personal settings or media.
+**Silent start.** Windows remembers "muted" per program file. Muted test runs left the real app silent, so the first playback of a session switches the sound on.
 
-## Problems encountered and resolutions
+**A lost drive looks like the end.** LibVLC reports `EndReached` when a network or USB drive disappears. An end far before the known length must not delete the bookmark or advance.
 
-### M2TS audio periodically sounded like its pitch was changing
+**`Stop()` and most setters can block** while a slow file closes. Stopping runs in the background, `_switching` is true meanwhile, and nothing else may touch the player.
 
-The owner heard this even in the earliest build, at normal speed, while desktop VLC played the same movie correctly. The representative local movie was an M2TS with TrueHD 5.1 / 48 kHz audio. Its full personal path and the film itself are intentionally not included here.
+**Video airspace.** VLC renders into a native child window; WPF elements beside it cannot cover it. Fullscreen controls, panels and messages therefore live in `VideoView`'s overlay or in popups. Hiding them changes only opacity, never the layout.
 
-The Windows VLC NuGet runtime omitted libsamplerate_plugin.dll and selected the basic "ugly" resampler. Diagnostics on that machine showed recurring drift corrections for the output-device configuration. Trying speex produced repeated buffer flushes and was rejected. Official installed VLC 3.0.23 engine binaries were byte-identical to the NuGet engine, so the matching official samplerate plugin was copied into this project. LibVLC is initialized with --audio-resampler=samplerate. The csproj copies the plugin into libvlc/win-x64/plugins/audio_filter in both build and publish output. The owner confirmed that sound became normal.
+**Radeon Alt+R notice in fullscreen** is most likely AMD's own overlay detection. Not confirmed; do not change GPU settings.
 
-Keep that DLL, explicit option and copy rule together. Do not remove the plugin as an apparently redundant binary. Do not mix VLC plugin versions casually. See native/README.md for SHA-256 hashes, exact revision, source URLs and license context. The regression test verifies the published player actually loads samplerate. That check does not replace listening tests on real audio devices.
+## Installer and updates
 
-### Fullscreen controls resized the video
+Luma is public under the MIT license. Installed copies update from GitHub releases through Velopack; see "Releasing" in DEVELOPMENT.md and "Updates" in ARCHITECTURE.md. The owner uses Luma on several PCs, so finished changes should end in a release.
 
-The old layout reserved space for the controls, changing the video's available height as the bar appeared. The new native-video overlay placement and opacity-only hiding preserve video dimensions. Tests compare RenderSize before and after hiding/showing.
+- The owner wants a hint and a click, not silent updates. While a video plays, a finished download only offers the restart; otherwise it is installed when Luma closes.
+- `SetAutoApplyOnStartup(false)` is deliberate: every double-click in Explorer starts the program again, and applying a waiting update there would end the running player.
+- New VLC versions are only reported, never shipped untested, because the samplerate plugin has to match.
+- Luma is not signed; Windows warns when the installer is started. Signing costs money every month and was not wanted for now.
 
-### Frame button looked like repeat-one
+## Data
 
-The original icon suggested looping a single file. It became the separate three-state repeat control. Frame stepping now has its own bordered arrow/bar button and pressed feedback without a persistent selected state. E remains frame-forward.
+`%LOCALAPPDATA%\LumaPlayer\settings.json` holds settings, up to 300 positions (path, size, date), finished videos and the last Explorer sort per folder. Old files still load. Tests use their own file. Never publish or print the owner's settings, file names or media.
 
-### Custom maximize overlapped the taskbar; title dragging did not restore
+## Verification
 
-Borderless maximize needed monitor work-area bounds. WindowAppearance now handles these, while WindowChrome supplies native caption behavior. Automated bounds checks and an actual maximized-titlebar drag passed on the development machine.
+State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
 
-### Timeline allowed clicks but not useful click-and-drag scrubbing
+**Automated:** `test.ps1` passes all 386 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input.
 
-Explicit mouse capture, move/release handling, seek throttling and protection from timer overwrites now implement continuous dragging. Automated play/pause restoration checks and a manual windowed mouse drag passed.
+`test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 
-### AMD Radeon Alt+R notification in fullscreen
+**Checked in the real window** (started as Explorer does, operated through Windows' accessibility interface): start with a file ten times, a second file handed to the running player, resume, fullscreen, mini player and back, folder list, folder repeat, settings, play/pause.
 
-The owner reported a driver overlay notification. The likely explanation is Radeon overlay detection of the accelerated/fullscreen rendering surface, not Luma deliberately launching Radeon. This was an explanation, not a confirmed driver diagnosis or an implemented fix. Do not silently disable user GPU settings. If it recurs, test overlay/application-profile behavior on that PC.
+**Not checked by hand yet:**
 
-## Verification status and limits
+- Real keys and mouse in this build: click into the fullscreen video, then arrows, Space and Escape; Alt+Tab; media keys; dragging the timeline or a maximized title bar.
+- Changing the sort in an open Explorer window while Luma runs, by real mouse. The automated checks cover reading it.
+- Monitors with different scaling, network shares, a drive that disappears, folders with hundreds of large files.
+- How equalizer and audio delay sound; deinterlacing with interlaced material.
 
-For the initial GitHub upload, a clean export of the committed files was published successfully using SDK 10.0.401, and the new test.ps1 runner passed all 56 checks against that exported build. The portable baseline release was packaged from this clean build. The source and scripts do not depend on the original working directory or its local shortcut.
+**Known:** a paused picture is black for about a second after leaving the mini player or toggling the folder list, until VLC redraws it. A damaged or half-downloaded file also stops automatic advance, because it looks like a lost drive.
 
-The September 21 baseline passed 56 integration assertions using real decoded video, audio-resampler logs, frame snapshot differences, speed, seeks, bookmarks, repeat, auto-next, Unicode second-process forwarding, fullscreen geometry and maximized bounds. A native mouse check verified windowed scrubbing and dragging a maximized title bar. The welcome screen and floating bar were visually inspected.
 
-Do not represent this as comprehensive testing of all codecs, displays or PCs. Fullscreen mouse automation encountered tool coordinate/owned-window targeting errors; fullscreen layout and keyboard paths passed integration checks, but a complete manual fullscreen menu/scrub pass remains useful. The M2TS audio fix was confirmed by the owner on the original machine. The original copyrighted film is not a test asset.
+## Possible next steps
 
-## Suggested next work, in priority order
-
-1. Verify the same build on another PC: audio output/sample rates, real M2TS files, fullscreen drag/menu use, high-DPI and multiple monitors, taskbar positions and auto-hide. Record reproduction steps before changing rendering behavior.
-2. Improve robustness around rapid file switching, seek/repeat/end-event races, unavailable/network files and corrupt settings. Keep regression tests tied to actual problems.
-3. Improve keyboard and screen-reader accessibility, menu focus, small-window layout and scaling. Consider German localization and clearer tooltips.
-4. Add reproducible CI on Windows, deterministic test fixtures with suitable licensing, and dependency lock files. GUI/native playback checks may need an interactive Windows session rather than a headless runner.
-5. Split MainWindow playback/state responsibilities into smaller components if complexity grows, preserving the native overlay and Dispatcher constraints.
-6. Decide final name/icon, then installer, updates, optional Windows file associations and code signing. No installer or automatic association changes exist today.
-7. Consider alternate sort order, folder refresh when files change, thumbnails, HDR/color-management validation and larger libraries when requested. Reverse frame stepping is not implemented.
-8. Before broader binary distribution, complete a component-by-component licensing/source-distribution review. Existing third-party notices and source references are included; no project-wide license has been chosen by the owner.
-
-Avoid replacing the playback engine or removing the resampler workaround just to simplify packaging. The central product promise is dependable VLC playback with effortless same-folder navigation.
+1. Real network shares, very large files, other monitors with different scaling, HDR.
+2. Code signing, if the Windows warning becomes a problem.
+3. Continuous integration on Windows (playback tests need an interactive desktop).

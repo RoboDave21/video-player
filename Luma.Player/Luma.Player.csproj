@@ -6,12 +6,42 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Luma</AssemblyName>
+    <StartupObject>Luma.Program</StartupObject>
     <PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>Assets\Luma.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The version people see. Raise it for every release; release.ps1 uses it. -->
+    <Version>2.0.0</Version>
+    <Product>Luma</Product>
+    <Company>RoboDave21</Company>
+    <Copyright>Copyright (c) 2026 RoboDave21</Copyright>
+    <!-- Keeps the folder names of this PC out of the public program files. -->
+    <PathMap>$(MSBuildProjectDirectory)=/luma</PathMap>
+    <!-- Where installed copies look for updates. Only test-install.ps1 overrides it. -->
+    <UpdateSource Condition="'$(UpdateSource)' == ''">https://github.com/RoboDave21/video-player</UpdateSource>
+    <!-- Luma is x64 only; without this the package adds 200 MB for other processors. -->
+    <VlcWindowsX86Enabled>false</VlcWindowsX86Enabled>
+    <VlcWindowsArm64Enabled>false</VlcWindowsArm64Enabled>
+    <!-- VLC version the bundled samplerate plugin comes from; see native/README.md before changing it. -->
+    <SampleratePluginVersion>3.0.24</SampleratePluginVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.1" />
-    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.23.1" />
+    <AssemblyMetadata Include="UpdateSource" Value="$(UpdateSource)" />
+    <Resource Include="Assets\Luma.ico" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.10.2" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.24" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A GPL video encoder; Luma never encodes. -->
+    <VlcWindowsX64ExcludeFiles Include="plugins\codec\libx26410b_plugin.dll" />
+  </ItemGroup>
+  <Target Name="CheckSampleratePlugin" BeforeTargets="BeforeBuild">
+    <ItemGroup><LibVlcReference Include="@(PackageReference)" Condition="'%(Identity)' == 'VideoLAN.LibVLC.Windows'" /></ItemGroup>
+    <Error Condition="'%(LibVlcReference.Version)' != '$(SampleratePluginVersion)'" Text="LibVLC is %(LibVlcReference.Version), but the samplerate plugin comes from VLC $(SampleratePluginVersion). Replace the plugin first, see Luma.Player/native/README.md." />
+  </Target>
   <ItemGroup>
     <Content Include="native\win-x64\plugins\audio_filter\libsamplerate_plugin.dll">
       <Link>libvlc\win-x64\plugins\audio_filter\libsamplerate_plugin.dll</Link>
@@ -20,5 +50,11 @@
     </Content>
     <Content Include="native\COPYING.VLC.txt" Link="COPYING.VLC.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\LICENSE" Link="licenses\Luma-MIT.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\licenses\*.txt" LinkBase="licenses" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="CopyRuntimeNotices" AfterTargets="Publish" DependsOnTargets="ResolveFrameworkReferences">
+    <ItemGroup><RuntimeNotice Include="%(ResolvedRuntimePack.PackageDirectory)\LICENSE*;%(ResolvedRuntimePack.PackageDirectory)\THIRD-PARTY-NOTICES*.TXT" /></ItemGroup>
+    <Copy SourceFiles="@(RuntimeNotice)" DestinationFiles="@(RuntimeNotice->'$(PublishDir)licenses\dotnet-%(Filename).txt')" />
+  </Target>
 </Project>

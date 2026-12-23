@@ -1,0 +1,18 @@
+# Changes
+
+`release.ps1` uses the section of a version as the text of its GitHub release.
+
+## 2.0.0
+
+Download **Luma-win-Setup.exe** and run it. Windows warns about an unknown publisher because Luma is not signed: choose **More info → Run anyway**.
+
+- Installer and updates from inside the app: Luma looks for a new version when starting and installs it with one click.
+- New design, sized for high-resolution screens, in German and English.
+- Folder list with thumbnails in the exact order of Windows Explorer, or sorted by name, date, size, type or length.
+- Keyboard shortcuts work in fullscreen, whatever was clicked last.
+- New: preview above the timeline, chapters, A–B loop, equalizer, sound and subtitle offset, picture adjustment, zoom, snapshots, sleep timer, mini player, "continue watching".
+- VLC engine 3.0.24.
+
+## 0.1.0
+
+First version as a portable ZIP.

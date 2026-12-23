@@ -1,0 +1,58 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Luma">
+ <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Palette.xaml"/></ResourceDictionary.MergedDictionaries>
+ <Style TargetType="Button">
+  <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+  <Setter Property="FontFamily" Value="{StaticResource TextFont}"/><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{StaticResource Text}"/>
+  <Setter Property="Background" Value="{StaticResource Fill}"/><Setter Property="BorderBrush" Value="{StaticResource Stroke}"/><Setter Property="BorderThickness" Value="1"/>
+  <Setter Property="Padding" Value="14,0"/><Setter Property="MinHeight" Value="32"/><Setter Property="l:Ui.Radius" Value="8"/>
+  <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Grid x:Name="Root" Background="Transparent">
+    <Border CornerRadius="{Binding (l:Ui.Radius), RelativeSource={RelativeSource TemplatedParent}}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+    <Border x:Name="On" CornerRadius="{Binding (l:Ui.Radius), RelativeSource={RelativeSource TemplatedParent}}" Background="{StaticResource AccentSoft}" Visibility="Collapsed"/>
+    <Border x:Name="Glow" CornerRadius="{Binding (l:Ui.Radius), RelativeSource={RelativeSource TemplatedParent}}" Background="{Binding (l:Ui.HoverBrush), RelativeSource={RelativeSource TemplatedParent}}" Opacity="0"/>
+    <ContentPresenter x:Name="Body" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="False" RenderTransformOrigin="0.5,0.5"><ContentPresenter.RenderTransform><ScaleTransform/></ContentPresenter.RenderTransform></ContentPresenter>
+   </Grid>
+   <ControlTemplate.Triggers>
+    <Trigger Property="l:Ui.Active" Value="True"><Setter TargetName="On" Property="Visibility" Value="Visible"/><Setter Property="Foreground" Value="{StaticResource AccentBright}"/></Trigger>
+    <Trigger Property="IsMouseOver" Value="True">
+     <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+     <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+    </Trigger>
+    <Trigger Property="IsPressed" Value="True">
+     <Setter TargetName="Body" Property="Opacity" Value="0.72"/>
+     <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Body" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.92" Duration="0:0:0.08"/><DoubleAnimation Storyboard.TargetName="Body" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.92" Duration="0:0:0.08"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+     <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Body" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.14"/><DoubleAnimation Storyboard.TargetName="Body" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.14"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+    </Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Root" Property="Opacity" Value="0.32"/></Trigger>
+   </ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="{StaticResource OnAccent}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="l:Ui.HoverBrush" Value="#38FFFFFF"/>
+ </Style>
+ <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+  <Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="10,0"/><Setter Property="MinHeight" Value="30"/>
+ </Style>
+ <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+  <Setter Property="FontFamily" Value="{StaticResource IconFont}"/><Setter Property="FontSize" Value="16"/><Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="0"/>
+ </Style>
+ <Style x:Key="SmallIconButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+  <Setter Property="Width" Value="30"/><Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="14"/><Setter Property="l:Ui.Radius" Value="7"/><Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+ </Style>
+ <!-- Momentary action with its own outline, so it never reads as a second repeat button. -->
+ <Style x:Key="FrameButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+  <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="{StaticResource StrokeStrong}"/><Setter Property="Height" Value="30"/>
+ </Style>
+ <!-- Screen white, not gold: gold stays reserved for progress and switched-on states. -->
+ <Style x:Key="PlayButton" TargetType="Button" BasedOn="{StaticResource AccentButton}">
+  <Setter Property="Background" Value="{StaticResource Text}"/><Setter Property="Foreground" Value="#14110F"/><Setter Property="l:Ui.HoverBrush" Value="#66F0B357"/><Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingRound}"/><Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/><Setter Property="Padding" Value="0"/><Setter Property="l:Ui.Radius" Value="18"/>
+ </Style>
+ <Style x:Key="CaptionButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+  <Setter Property="FontSize" Value="10"/><Setter Property="Width" Value="44"/><Setter Property="Height" Value="40"/><Setter Property="l:Ui.Radius" Value="0"/><Setter Property="IsTabStop" Value="False"/>
+ </Style>
+ <Style x:Key="CloseCaptionButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}"><Setter Property="l:Ui.HoverBrush" Value="{StaticResource Danger}"/></Style>
+
+ <!-- One segment of a tab strip; Ui.Active marks the current one. -->
+ <Style x:Key="SegmentButton" TargetType="Button" BasedOn="{StaticResource GhostButton}"><Setter Property="FontSize" Value="13"/><Setter Property="MinHeight" Value="28"/><Setter Property="Padding" Value="8,0"/><Setter Property="Foreground" Value="{StaticResource TextSecondary}"/><Setter Property="l:Ui.Radius" Value="6"/></Style>
+</ResourceDictionary>

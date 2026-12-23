@@ -1,54 +1,44 @@
-DEIN VIDEO-PLAYER
+LUMA – DEIN VIDEO-PLAYER
 
-1. Aus dem Release-ZIP: alles entpacken und Luma/Luma.exe starten.
-   Im Quellcode-Ordner: zuerst bauen (siehe docs/DEVELOPMENT.md),
-   danach "Open Luma.cmd" starten.
-2. Klicke auf "Choose a video" und wähle ein Video.
-3. Mit Vorheriges/Nächstes wechselst du zwischen Videos im selben Ordner.
+1. Installiert: Luma im Startmenü oder auf dem Desktop öffnen.
+   Im Projektordner: "Open Luma.cmd" doppelklicken.
+2. "Video öffnen" klicken oder ein Video in das Fenster ziehen.
+3. Rechts erscheinen alle Videos aus demselben Ordner.
 
-NEU
+SORTIERUNG
 
-Dunkles Design mit blauen Akzenten, abgerundeten Ecken und Fensterrahmen.
-Im Vollbild schwebt die Bedienleiste über dem Video; das Bild bleibt gleich groß.
-Maximierte Fenster respektieren die Taskleiste. Ziehen an der Titelleiste
-stellt das Fenster wieder her und verschiebt es.
+"Wie im Explorer" übernimmt die Reihenfolge des Explorer-Fensters, das den
+Ordner gerade zeigt, und merkt sie sich. Über denselben Knopf kannst du auch
+nach Name, Änderungsdatum, Erstelldatum, Größe, Typ oder Länge sortieren.
 
-Zeitleiste: den Punkt anklicken, gedrückt halten und ziehen.
-War das Video pausiert, bleibt es auch nach dem Ziehen pausiert.
+ZU KLEIN ODER ZU GROSS?
 
-Wiederholen-Button: jeder Klick wechselt zwischen Aus (grau), ganzer Ordner
-(blau) und aktuelle Datei (blau mit einer 1). Die Einstellung wird gespeichert.
-Solange Wiederholen aktiv ist, übernimmt es die Steuerung von "Auto next".
+Zahnrad oben rechts > "Größe der Bedienung". "Automatisch" richtet sich
+nach deinem Bildschirm.
 
-Pfeil links/rechts: jeweils genau 10 Sekunden zurück/vorwärts.
-Am Anfang oder Ende des Videos wird der Sprung entsprechend begrenzt.
+WICHTIGSTE TASTEN (alle mit F1)
 
-"▸│": der separate Einzelbild-Button pausiert das Video und geht pro Klick
-ein Einzelbild vorwärts. Er ist kein dauerhafter Ein-/Aus-Schalter.
-Das geht auch mit der Taste E. Leertaste setzt die Wiedergabe fort.
+Leertaste            Pause / Wiedergabe
+Pfeil links/rechts   10 Sekunden zurück / vor
+  mit Umschalt       3 Sekunden
+  mit Strg           1 Minute
+Pfeil hoch/runter    Lautstärke
+N / P                nächstes / vorheriges Video
+F, Escape            Vollbild ein, Vollbild aus
+I                    Mini-Player
+E                    ein Bild vorwärts
+L                    Abschnitt wiederholen (Anfang, Ende, aus)
+Umschalt+S           Standbild speichern (Bilder\Luma)
 
-"1×": öffnet die Geschwindigkeitseinstellung von 0,25× bis 2×.
-Der Button zeigt die gewählte Geschwindigkeit an. Sie wird gespeichert.
+Rechtsklick auf das Video zeigt alle weiteren Funktionen.
 
-Angefangene Videos werden beim erneuten Öffnen automatisch fortgesetzt.
-"Start over" startet wieder am Anfang. Fertig abgespielte Videos starten
-beim nächsten Öffnen ebenfalls am Anfang.
+UPDATES
 
-Weitere Videos werden im bereits geöffneten Fenster abgespielt.
-Fenstergröße, maximierter Zustand, Ordnerliste, Lautstärke, Geschwindigkeit
-und "Auto next" bleiben beim Neustart erhalten.
+Gibt es eine neue Version, erscheint oben "Aktualisieren". Ein Klick genügt.
+Von Hand: Zahnrad > "Jetzt suchen".
 
-TASTEN
+VERLAUF
 
-Leertaste = Pause / Wiedergabe
-Pfeile links/rechts = 10 Sekunden zurück/vorwärts
-E = ein Bild vorwärts
-N / P = nächstes / vorheriges Video im Ordner
-F = Vollbild
-Escape = Vollbild verlassen
-Strg+O = Video öffnen
+Luma merkt sich, wo du aufgehört hast. Das bleibt nur auf diesem PC. In den
+Einstellungen kannst du den Verlauf löschen oder ganz ausschalten.
 
-Du brauchst keine Playlists anzulegen. "Auto next" entscheidet, ob nach
-dem Ende eines Videos automatisch das nächste startet.
-
-Bitte den Ordner dist/Luma mit seinen Dateien zusammenlassen.

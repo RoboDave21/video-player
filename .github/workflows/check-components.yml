@@ -1,0 +1,28 @@
+# Looks once a week for a new VLC engine and opens an issue. It never ships anything:
+# the samplerate plugin has to be replaced together with VLC, and playback has to be tested first.
+name: Check for new VLC version
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for package in VideoLAN.LibVLC.Windows LibVLCSharp.WPF Velopack; do
+            used=$(grep -oP "Include=\"$package\" Version=\"\K[^\"]+" Luma.Player/Luma.Player.csproj)
+            newest=$(curl -fsSL "https://api.nuget.org/v3-flatcontainer/${package,,}/index.json" | jq -r '.versions[]' | grep -v -- - | sort -V | tail -1)
+            echo "$package: used $used, newest $newest"
+            [ "$(printf '%s\n' "$used" "$newest" | sort -V | tail -1)" = "$used" ] && continue
+            title="$package $newest is available"
+            [ "$(gh issue list --state all --limit 500 --json title --jq "map(select(.title == \"$title\")) | length")" = 0 ] || continue
+            gh issue create --title "$title" --body "Luma uses $used. How to update: \"Updating VLC\" in docs/DEVELOPMENT.md. Installed copies only get it with the next Luma release."
+          done

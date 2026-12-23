@@ -1,0 +1,22 @@
+<UserControl x:Class="Luma.WelcomeView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:l="clr-namespace:Luma" Foreground="{StaticResource Text}" FontFamily="{StaticResource TextFont}" FontSize="13" Background="{StaticResource Stage}">
+ <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" LayoutTransform="{DynamicResource UiTransform}">
+  <Grid x:Name="Column" MaxWidth="820" VerticalAlignment="Center" Margin="40,24,40,32">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Grid x:Name="DropTarget" MinHeight="180">
+    <Rectangle x:Name="DropOutline" RadiusX="14" RadiusY="14" Fill="{StaticResource Surface}" Stroke="{StaticResource StrokeStrong}" StrokeThickness="1.5" StrokeDashArray="5,4"/>
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20,20">
+     <Viewbox Width="44" Height="44"><l:LumaMark/></Viewbox>
+     <Button x:Name="OpenButton" Style="{StaticResource AccentButton}" MinHeight="36" Padding="20,0" FontSize="14" HorizontalAlignment="Center" Margin="0,16,0,0" Content="{l:T 'Open video', 'Video öffnen'}"/>
+     <TextBlock Style="{StaticResource Secondary}" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,10,0,0" Text="{l:T 'or drop a file or folder here', 'oder eine Datei oder einen Ordner hierher ziehen'}"/>
+    </StackPanel>
+   </Grid>
+   <StackPanel x:Name="Recent" Grid.Row="1" Margin="0,22,0,0" Visibility="Collapsed">
+    <DockPanel Margin="2,0,0,8">
+     <Button x:Name="ClearButton" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Foreground="{StaticResource TextSecondary}" Content="{l:T 'Clear history', 'Verlauf löschen'}"/>
+     <TextBlock Style="{StaticResource Heading}" VerticalAlignment="Center" Text="{l:T 'Continue watching', 'Weiter ansehen'}"/>
+    </DockPanel>
+    <UniformGrid x:Name="Cards" Rows="1" Margin="-8,0"/>
+   </StackPanel>
+  </Grid>
+ </ScrollViewer>
+</UserControl>

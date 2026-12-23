@@ -1,40 +1,66 @@
 # Luma
 
-## Continue on another PC
+A lightweight Windows video player built on LibVLC that plays through a whole folder: open one video and the others next to it are there too, in the same order as in Windows Explorer.
 
-- **Use the app:** download the portable Windows ZIP from [Releases](https://github.com/RoboDave21/video-player/releases), extract it and run Luma/Luma.exe.
-- **Build or modify it:** follow [development setup](docs/DEVELOPMENT.md).
-- **Understand it without previous chat history:** read [the project handoff](docs/HANDOFF.md), covering architecture, resolved issues, verification limits and future work.
-- **AI coding instructions:** [AGENTS.md](AGENTS.md).
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The repository contains everything needed to rebuild, including the matching audio plugin. Personal videos, settings, SDK installations and generated output are excluded. The Windows release ZIP is separate from Git source history.
+## Download
 
-A personal Windows video player powered by VLC, with automatic navigation through the current folder.
+Get **`Luma-win-Setup.exe`** from the [latest release](https://github.com/RoboDave21/video-player/releases/latest) and run it. It needs no administrator rights and no VLC, and adds Luma to the Start menu and the desktop. Windows 11 or 10, 64 bit.
 
-## Using your player
+Luma is not signed, so Windows warns about an unknown publisher: choose **More info → Run anyway**.
 
-Open `dist\Luma\Luma.exe`, then click **Choose a video**. You can also drag a video into the window. The player automatically lists the videos from that same folder, starts the one you chose, and enables Previous and Next. Names are sorted naturally (2 before 10). Subfolders are not included. With repeat off, playback stops at the last video.
+Installed copies look for updates when starting and show an **Update** button in the title bar; nothing is installed without a click. This can be switched off in the settings. `Luma-win-Portable.zip` runs without installing.
 
-**Auto next** decides whether the next video starts when the current one finishes. The **Folder list** button hides or shows the list. The **gear** menu contains audio tracks, subtitles and subtitle-file loading. The dedicated **1×** button changes playback speed (0.25×–2×). **▸│** pauses and advances one frame forward per click. The separate **repeat** button cycles through off (gray), repeat folder (blue), and repeat current file (blue with a 1). Repeat takes priority over Auto next, and its setting is remembered.
+## Features
 
-Drag the timeline knob to scrub through the video; releasing it resumes playback only if the video was playing beforehand. Double-click the video to enter or leave fullscreen. The floating fullscreen bar overlays the video without changing its size. Controls hide after three seconds during playback; move the mouse to bring them back. The app uses charcoal surfaces with blue accents, rounded window corners and a thin outline. Maximizing respects the Windows taskbar; drag the title bar to restore and move the window.
+- **Folder and order.** All videos of the folder with thumbnails. "Like Explorer" takes over the exact order of the Explorer window that shows the folder and remembers it. Or sort by name, date, size, type or length, and filter by name. New and deleted files appear by themselves. Subfolders are not included.
+- **Playback.** Resume where you stopped, "continue watching" on the start screen, auto next, repeat folder or file, speed from 0.25× to 4×, single frames forward, chapters, A–B loop, jump to a time, a preview picture when hovering the timeline, sleep timer.
+- **Sound and picture.** Volume to 125 %, audio tracks and devices, equalizer, subtitle files (also by dropping them on the window), sound and subtitle offset, brightness/contrast/colour, aspect ratio, crop, zoom, deinterlacing, snapshots to `Pictures\Luma`.
+- **Window.** Fullscreen with a floating bar that never resizes the video, mini player, always on top, and a control size from 90 to 150 %.
+- **Single instance.** A video opened from Explorer goes to the open window.
 
-Keyboard shortcuts: Space = play/pause, N/P = next/previous video, Left/Right = seek exactly 10 seconds (clamped at the beginning/end), E = next frame, M = mute, F or F11 = fullscreen, Escape = leave fullscreen, Ctrl+O = open video. Single-frame stepping is forward only.
+The interface is German on a German Windows and English elsewhere; this can be changed in the settings.
 
-Reopening a partially watched video automatically resumes at the saved position. **Start over** returns to the beginning. Positions are saved every five seconds and when changing videos or closing the player; completed videos start from the beginning. Up to 300 positions are remembered, and replacing a file invalidates its saved position. Window size/maximized state, folder-list visibility, volume, Auto next and playback speed are remembered. Opening another video from File Explorer sends it to the existing player window.
+## Keyboard
 
-To open videos directly from File Explorer: right-click a video → **Open with** → **Choose another app** → choose an app on your PC → select `dist\Luma\Luma.exe`. Windows may offer **Always** to make this your default for that video type. This is optional; Luma does not change your default apps automatically.
+Shortcuts work in every window state, whatever was clicked last. F1 shows them all.
 
-Keep the entire `dist\Luma` folder together: the executable needs the accompanying files. The build includes the .NET runtime and VLC libraries, so running it does not need a separate VLC installation or developer tools. Preferences and playback positions (including local file paths) are saved locally under `%LOCALAPPDATA%\LumaPlayer`. Videos are opened locally and are not uploaded.
+| Keys | Action |
+|---|---|
+| Space, S | play/pause, stop |
+| N / P | next / previous video |
+| Left / Right | 10 seconds; with Shift 3 seconds, with Ctrl 1 minute |
+| 0–9, Ctrl+T | jump to 0–90 %, jump to a time |
+| Shift+P / Shift+N | previous / next chapter |
+| Up / Down, M | volume, mute |
+| + / − / = | faster, slower, normal speed |
+| E, R, L | next frame, repeat mode, A–B loop |
+| B, V | next audio track, next subtitles |
+| J / K, G / H | sound earlier/later, subtitles earlier/later |
+| A, C | aspect ratio, crop |
+| F or F11, Esc | fullscreen, leave fullscreen |
+| I, T, Ctrl+L | mini player, always on top, folder list |
+| Shift+S, Ctrl+I, Ctrl+O | snapshot, media information, open |
 
-## First version limitations
+The media keys of a keyboard or headset work too. The mouse wheel over the video changes the volume; a double-click toggles fullscreen; a right-click opens the menu.
 
-Sorting follows natural filename order rather than the current File Explorer sort setting. This version does not yet create thumbnails or provide an installer. HDR, unusual codecs, network drives and large libraries need further real-world testing. Frame stepping depends on the video decoder and does not support backward stepping.
+## Good to know
 
-## Development
+- Videos are opened locally and nothing is uploaded. The only internet access is the update check at GitHub. Settings, positions and recently watched videos stay on this PC in `%LOCALAPPDATA%\LumaPlayer`, also after uninstalling. The settings page can clear the history or switch it off.
+- To open videos with Luma by default, use the button in the settings, or right-click a video → Open with → Choose another app → Luma → Always. Luma never changes default apps by itself.
+- Deinterlacing and picture adjustment cannot be used together; VLC 3 becomes unstable. Choosing one switches the other off.
+- Snapshots show the original picture without brightness or colour changes. Frame stepping only goes forward.
 
-Windows x64, .NET 10, WPF, LibVLCSharp 3.10.1 and LibVLC 3.0.23.1. Run `build.ps1` in PowerShell. A project-local SDK is used when available at `.tools\dotnet`.
+## Build from source
 
-Integration check: run `Luma.exe --smoke-test <fixture-folder> <report-path>`. The folder should contain playable `Episode 1.mp4`, `Episode 2.mp4`, and `Episode 10.mp4` (longer than 30 seconds, with moving video around 20 seconds), a non-video file and a subfolder. Tests cover actual VLC playback, displayed frames, routed arrow keys, frame snapshots, pause, navigation, fullscreen overlay geometry, scrubbing, maximized work-area bounds, both repeat modes, auto next, boundaries, errors, settings, resume and forwarding from a second process with a Unicode path. It exits when done and writes a text report and screenshots. Test settings are isolated alongside the report and do not overwrite personal settings.
+Windows x64, .NET 10 SDK, WPF, LibVLCSharp and LibVLC. Run `./build.ps1`; the result is in `dist/Luma`. Details: [development](docs/DEVELOPMENT.md), [architecture](docs/ARCHITECTURE.md), [handoff](docs/HANDOFF.md), [rules for AI assistants](AGENTS.md), [changes per version](CHANGELOG.md).
 
-This is an independent player using VideoLAN technology, not an official VLC release. See `THIRD-PARTY-NOTICES.md` for dependencies and source links.
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Please open an issue first for larger changes.
+
+## License
+
+Luma's own code is released under the [MIT License](LICENSE). It bundles LibVLCSharp, LibVLC and other components under their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+This is an independent player using VideoLAN technology, not an official VLC release.
