@@ -123,15 +123,18 @@
       </StackPanel>
       <StackPanel x:Name="CenterGroup" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
        <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="PreviousClick" IsEnabled="False"><l:Glyph Kind="Previous" Width="17" Height="17"/></Button>
+       <!-- Only there while the video has chapters. -->
+       <Button x:Name="PreviousChapterButton" Style="{StaticResource IconButton}" Margin="2,0,0,0" Click="PreviousChapterClick" Visibility="Collapsed"><l:Glyph Kind="PreviousChapter" Width="17" Height="17"/></Button>
        <Button x:Name="BackButton" Style="{StaticResource IconButton}" Margin="4,0,0,0" Click="BackClick"><l:Glyph Kind="Back10"/></Button>
        <Button x:Name="PlayButton" Style="{StaticResource PlayButton}" Margin="10,0" Click="PlayClick"><l:Glyph x:Name="PlayGlyph" Kind="Play" Width="15" Height="15"/></Button>
        <Button x:Name="ForwardButton" Style="{StaticResource IconButton}" Margin="0,0,4,0" Click="ForwardClick"><l:Glyph Kind="Forward10"/></Button>
+       <Button x:Name="NextChapterButton" Style="{StaticResource IconButton}" Margin="0,0,2,0" Click="NextChapterClick" Visibility="Collapsed"><l:Glyph Kind="NextChapter" Width="17" Height="17"/></Button>
        <Button x:Name="NextButton" Style="{StaticResource IconButton}" Click="NextClick" IsEnabled="False"><l:Glyph Kind="Next" Width="17" Height="17"/></Button>
       </StackPanel>
       <StackPanel x:Name="RightGroup" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-       <Button x:Name="FrameButton" Style="{StaticResource FrameButton}" Click="FrameClick" IsEnabled="False"><l:Glyph Kind="Frame" Width="16" Height="16"/></Button>
+       <Button x:Name="FrameButton" Style="{StaticResource IconButton}" Click="FrameClick" IsEnabled="False"><l:Glyph Kind="Frame" Width="17" Height="17"/></Button>
        <Border x:Name="FrameDivider" Width="1" Height="18" Background="{StaticResource StrokeStrong}" Margin="7,0"/>
-       <Button x:Name="RepeatButton" Style="{StaticResource IconButton}" Content="&#xE8EE;" Click="RepeatClick"/>
+       <Button x:Name="RepeatButton" Style="{StaticResource IconButton}" Click="RepeatClick"><l:Glyph x:Name="RepeatGlyph" Kind="Repeat" Width="17" Height="17"/></Button>
        <Button x:Name="SpeedButton" Style="{StaticResource IconButton}" FontFamily="{StaticResource TextFont}" FontSize="13" FontWeight="SemiBold" Width="42" Content="1×" Click="SpeedClick"/>
        <Button x:Name="SubtitleButton" Style="{StaticResource IconButton}" Content="&#xED1E;" Click="SubtitleClick"/>
        <Button x:Name="AudioButton" Style="{StaticResource IconButton}" Click="AudioClick"><l:Glyph Kind="AudioTrack" Width="18" Height="18"/></Button>

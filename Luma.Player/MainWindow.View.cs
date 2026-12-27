@@ -104,17 +104,21 @@ public partial class MainWindow
     private void ControlsSizeChanged(object sender, SizeChangedEventArgs e) { if (e.WidthChanged) ArrangeBar(); }
     /// <summary>Secondary buttons move into the "more" menu, one after another, until both sides fit next to the centred transport buttons.</summary>
     private double _arrangedWidth;
+    private bool _hasChapters;
+    private DateTime _chaptersSeen;
     private void ArrangeBar()
     {
         if (Controls.ActualWidth <= 0 || !Controls.IsVisible) return;
         _arrangedWidth = Controls.ActualWidth;
         FrameworkElement[] secondary = [MiniButton, AudioButton, SubtitleButton, SpeedButton];
         foreach (var element in secondary.Concat([BackButton, ForwardButton, FrameButton, FrameDivider, Volume, VolumeLabel])) element.Visibility = Visibility.Visible;
+        PreviousChapterButton.Visibility = NextChapterButton.Visibility = _hasChapters ? Visibility.Visible : Visibility.Collapsed;
         double inner = Controls.ActualWidth - Controls.Padding.Left - Controls.Padding.Right;
         double Side() => (inner - Wanted(CenterGroup)) / 2 - 8;
         if (Wanted(LeftGroup) > Side()) VolumeLabel.Visibility = Visibility.Collapsed;
         foreach (var element in secondary) { if (Wanted(RightGroup) <= Side()) break; element.Visibility = Visibility.Collapsed; }
         if (Wanted(LeftGroup) > Side()) Volume.Visibility = Visibility.Collapsed;
+        if (Wanted(RightGroup) > Side()) PreviousChapterButton.Visibility = NextChapterButton.Visibility = Visibility.Collapsed; // the menu still has them
         if (Wanted(RightGroup) > Side()) BackButton.Visibility = ForwardButton.Visibility = Visibility.Collapsed;
         if (Wanted(RightGroup) > Side()) FrameButton.Visibility = FrameDivider.Visibility = Visibility.Collapsed;
         static double Wanted(StackPanel panel) => panel.Children.OfType<FrameworkElement>().Where(c => c.Visibility == Visibility.Visible)

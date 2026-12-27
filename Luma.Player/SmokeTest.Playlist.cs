@@ -463,10 +463,17 @@ internal sealed partial class SmokeTest
         Check(window.FullscreenSidebarOpen && window.PlaylistView.IsVisible, "The playlist is there in fullscreen as well");
         window.TestLayoutFullscreen(false);
         window.ShowPanel("settings");
-        ((SettingsPanel)window.OpenPanel!.Body).History.IsChecked = false;
-        Check(window.TestPreferences.Playlists.Count == 0 && List.Entries.Count == 2, "With the history off no used playlists are remembered; the open one stays");
+        var switches = (SettingsPanel)window.OpenPanel!.Body;
+        int remembered = window.TestPreferences.Playlists.Count;
+        switches.History.IsChecked = false;
+        await WaitFor(() => window.Welcome.Playlists.Visibility == Visibility.Visible, "With the history off the start screen keeps the playlists");
+        switches.ShowPlaylists.IsChecked = false;
+        await WaitFor(() => window.Welcome.Playlists.Visibility == Visibility.Collapsed, "They have a switch of their own");
+        Check(remembered > 0 && window.TestPreferences.Playlists.Count == remembered && List.Entries.Count == 2, "Neither switch forgets a playlist");
+        switches.ShowPlaylists.IsChecked = true;
+        switches.History.IsChecked = true;
+        await WaitFor(() => window.Welcome.Playlists.Visibility == Visibility.Visible, "The playlists come back");
         window.ClosePanel();
-        window.TestPreferences.History = true;
         foreach (var german in new[] { false, true })
         {
             UiLanguage.Current.Apply(german ? "de" : "en");

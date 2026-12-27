@@ -35,7 +35,8 @@ public static class Ui
     }
 
     /// <summary>The icon of audio tracks for menus and messages. The others are characters of the icon font.</summary>
-    public static Glyph AudioTrackIcon(double size = 15.5) => new() { Kind = GlyphKind.AudioTrack, Width = size, Height = size };
+    public static Glyph AudioTrackIcon(double size = 15.5) => Icon(GlyphKind.AudioTrack, size);
+    public static Glyph Icon(GlyphKind kind, double size = 15.5) => new() { Kind = kind, Width = size, Height = size };
     /// <param name="icon">A character of the icon font or a drawn icon.</param>
     public static MenuItem Item(string text, Action? click = null, object? icon = null, bool? check = null, bool enabled = true, string keys = "")
     {

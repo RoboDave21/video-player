@@ -12,6 +12,7 @@ public partial class WelcomeView : UserControl
     private List<RecentPlaylist> _saved = [];
     private (string? Path, string Name, int Count, bool Unsaved)? _current;
     private int _request;
+    private bool _showPlaylists = true;
     /// <summary>The playlist Luma has open, perhaps never saved.</summary>
     internal (string? Path, string Name, int Count, bool Unsaved)? Current { get => _current; set { if (_current == value) return; _current = value; ArrangePlaylists(); } }
     public event Action? OpenRequested, ClearRequested, PlaylistRequested;
@@ -37,12 +38,12 @@ public partial class WelcomeView : UserControl
     public async Task Show(Preferences preferences)
     {
         int request = ++_request;
-        var candidates = preferences.History ? preferences.Positions.OrderByDescending(p => p.Value.SavedTicks).Take(24).Select(p => (p.Key, p.Value)).ToList() : [];
+        var candidates = preferences.History ? preferences.Positions.Where(p => !p.Value.Hidden).OrderByDescending(p => p.Value.SavedTicks).Take(24).Select(p => (p.Key, p.Value)).ToList() : [];
         // Files may sit on a drive that is asleep or disconnected: check them away from the UI thread.
         var lists = preferences.Playlists.ToList();
         var (existing, saved) = await Task.Run(() => (candidates.AsParallel().AsOrdered().WithDegreeOfParallelism(8).Where(c => File.Exists(c.Key)).Take(MaxCards).ToList(), lists.AsParallel().AsOrdered().WithDegreeOfParallelism(8).Where(p => File.Exists(p.Path)).ToList()));
         if (request != _request) return;
-        (_recent, _saved) = (existing, saved);
+        (_recent, _saved, _showPlaylists) = (existing, saved, preferences.ShowPlaylists);
         Arrange(true);
         ArrangePlaylists();
     }
@@ -63,7 +64,7 @@ public partial class WelcomeView : UserControl
         if (_current is { } open) PlaylistCards.Children.Add(PlaylistCard(null, open.Path, open.Name, open.Count, open.Unsaved));
         foreach (var list in _saved.Where(p => !string.Equals(p.Path, _current?.Path, StringComparison.OrdinalIgnoreCase)).Take(Math.Min(MaxPlaylists, columns * 2) - PlaylistCards.Children.Count)) PlaylistCards.Children.Add(PlaylistCard(list.Path, list.Path, Path.GetFileNameWithoutExtension(list.Path), list.Count, false));
         PlaylistCards.Columns = columns;
-        Playlists.Visibility = PlaylistCards.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Playlists.Visibility = _showPlaylists && PlaylistCards.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
     private Button PlaylistCard(string? chosen, string? path, string name, int count, bool unsaved)
     {

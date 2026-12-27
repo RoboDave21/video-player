@@ -2,6 +2,15 @@
 
 `release.ps1` uses the section of a version as the text of its GitHub release.
 
+## 2.2.0
+
+Already installed? Luma offers this version when it starts. Otherwise download **Luma-win-Setup.exe** and run it; Windows warns about an unknown publisher because Luma is not signed: choose **More info → Run anyway**.
+
+- New: buttons for the previous and next chapter. They appear only while the video has chapters.
+- New: the start screen has two switches in the settings, one for the videos watched last and one for the playlists. Whatever they say, Luma remembers where you stopped in each video.
+- "Clear history" only empties the start screen. A separate button in the settings deletes the remembered positions.
+- The icons of the control bar match: repeat is smaller, "one frame forward" lost its frame and has its own shape.
+
 ## 2.1.1
 
 Already installed? Luma offers this version when it starts. Otherwise download **Luma-win-Setup.exe** and run it; Windows warns about an unknown publisher because Luma is not signed: choose **More info → Run anyway**.

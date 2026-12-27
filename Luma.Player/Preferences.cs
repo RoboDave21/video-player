@@ -18,8 +18,10 @@ public sealed class Preferences
     /// <summary>"de", "en" or null for the language of Windows.</summary>
     public string? Language { get; set; }
     public bool Resume { get; set; } = true;
-    /// <summary>Off: Luma remembers nothing about what was watched (positions, finished videos, folders).</summary>
+    /// <summary>The start screen shows the videos watched last. Where a video was stopped is remembered in any case.</summary>
     public bool History { get; set; } = true;
+    /// <summary>The start screen shows the playlists.</summary>
+    public bool ShowPlaylists { get; set; } = true;
     /// <summary>Ask GitHub for a newer Luma when starting (installed copies only).</summary>
     public bool CheckUpdates { get; set; } = true;
     public bool ShowRemaining { get; set; } = true;
@@ -88,7 +90,6 @@ public sealed class Preferences
     }
     public void Remember(string path, FileStamp? stamp, long time, long length, bool ended)
     {
-        if (!History) return;
         if (ended || (length > 0 && time >= length - 2000))
         {
             Positions.Remove(path);
@@ -97,17 +98,18 @@ public sealed class Preferences
         }
         if (length <= 0) return;
         if (time < 2000) { Positions.Remove(path); return; }
-        if (stamp is null || (Positions.TryGetValue(path, out var old) && old.Time == time && old.FileSize == stamp.Size)) return;
-        Positions[path] = new(time, stamp.Size, stamp.ModifiedTicks, DateTime.UtcNow.Ticks) { Length = length };
+        if (stamp is null || (Positions.TryGetValue(path, out var old) && old.Time == time && old.FileSize == stamp.Size && old.Hidden != History)) return;
+        Positions[path] = new(time, stamp.Size, stamp.ModifiedTicks, DateTime.UtcNow.Ticks) { Length = length, Hidden = !History };
         while (Positions.Count > 300) Positions.Remove(Positions.MinBy(p => p.Value.SavedTicks).Key);
     }
     /// <summary>Watched part from 0 to 1, or null when unknown.</summary>
     public double? Progress(string path) =>
         Positions.TryGetValue(path, out var mark) && mark.Length > 0 ? Math.Clamp((double)mark.Time / mark.Length, 0, 1) : Finished.ContainsKey(path) ? 1 : null;
-    public void ClearHistory() { Positions.Clear(); Finished.Clear(); FolderSorts.Clear(); Playlists.Clear(); }
+    public void HideHistory() { foreach (var path in Positions.Keys.ToList()) HideFromHistory(path); }
+    public void HideFromHistory(string path) { if (Positions.TryGetValue(path, out var mark)) Positions[path] = mark with { Hidden = true }; }
+    public void ForgetPositions() { Positions.Clear(); Finished.Clear(); }
     public void Remember(RecentPlaylist playlist)
     {
-        if (!History) return;
         Playlists.RemoveAll(p => string.Equals(p.Path, playlist.Path, StringComparison.OrdinalIgnoreCase));
         Playlists.Insert(0, playlist);
         if (Playlists.Count > 12) Playlists.RemoveRange(12, Playlists.Count - 12);
@@ -115,7 +117,12 @@ public sealed class Preferences
 }
 /// <param name="Current">The video that played last, counted from 0; -1 when none did.</param>
 public sealed record RecentPlaylist(string Path, int Count, int Current);
-public sealed record PlaybackBookmark(long Time, long FileSize, long ModifiedTicks, long SavedTicks) { public long Length { get; init; } }
+public sealed record PlaybackBookmark(long Time, long FileSize, long ModifiedTicks, long SavedTicks) 
+{
+    public long Length { get; init; }
+    /// <summary>Only for going on at this place; the start screen does not show it.</summary>
+    public bool Hidden { get; init; }
+}
 /// <summary>Size and date that identify a file's content. Reading them can take long on a network drive, so do it once per video, in the background.</summary>
 public sealed record FileStamp(long Size, long ModifiedTicks)
 {

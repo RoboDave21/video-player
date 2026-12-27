@@ -78,7 +78,7 @@ public partial class MainWindow
     private void ShowFolder(FolderListing listing, string folder, SortOrder requested)
     {
         _lastListing = DateTime.UtcNow;
-        if (listing.FromExplorer && _preferences.History)
+        if (listing.FromExplorer)
         {
             _preferences.FolderSorts[folder] = listing.Applied;
             while (_preferences.FolderSorts.Count > 500) _preferences.FolderSorts.Remove(_preferences.FolderSorts.Keys.First());
@@ -472,8 +472,11 @@ public partial class MainWindow
             if (DateTime.UtcNow >= _scrubHoldUntil) SetSeek(_ended ? 1 : _clock.Position);
             ShowTime(_ended ? length : _clock.Time, length);
         }
-        if (length <= 0) return;
         var chapters = _features.Chapters;
+        // VLC reports none for a moment while it updates them; the buttons must not flicker then.
+        if (chapters.Count > 1) { _chaptersSeen = DateTime.UtcNow; NextChapterButton.IsEnabled = chapters[^1].StartMs > _clock.Time + 250; }
+        if (_hasChapters != (DateTime.UtcNow - _chaptersSeen).TotalSeconds < 1.5) { _hasChapters = !_hasChapters; ArrangeBar(); }
+        if (length <= 0) return;
         Seek.SetMarks(chapters.Count > 1 ? chapters.Select(c => (double)c.StartMs / length) : []);
         Seek.SetLoop(_features.LoopA / (double)length, _features.LoopB / (double)length);
     }

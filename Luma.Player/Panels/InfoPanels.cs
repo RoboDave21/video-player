@@ -102,7 +102,9 @@ public sealed class SettingsPanel : StackPanel
     internal ComboBox Scale { get; }
     internal new ComboBox Language { get; }
     internal CheckBox History { get; }
-    public SettingsPanel(Preferences preferences, double automaticScale, bool autoNext, Action<double> scale, Action<string?> language, Action<bool> setAutoNext, Action<bool> history, Action clear, Updater updater, Action install)
+    internal CheckBox ShowPlaylists { get; }
+    internal Button Forget { get; }
+    public SettingsPanel(Preferences preferences, double automaticScale, bool autoNext, Action<double> scale, Action<string?> language, Action<bool> setAutoNext, Action<bool> history, Action<bool> playlists, Action forget, Updater updater, Action install)
     {
         var scales = UiScale.Choices.Select(v => (v == 0 ? Loc.T("Automatic", "Automatisch") + $" ({automaticScale * 100:0} %)" : $"{v * 100:0} %", v)).ToList();
         Scale = Parts.Choice(scales, scales.Any(s => s.v == preferences.UiScale) ? preferences.UiScale : 0, scale);
@@ -111,18 +113,19 @@ public sealed class SettingsPanel : StackPanel
         Children.Add(Parts.Row(Loc.T("Language", "Sprache"), Language, 210));
         Children.Add(Parts.Line());
         Children.Add(Parts.Toggle(Loc.T("Play next video automatically", "Nächstes Video automatisch abspielen"), autoNext, setAutoNext));
-        var resume = Parts.Toggle(Loc.T("Resume where I stopped", "An der letzten Stelle weiterspielen"), preferences.Resume, v => preferences.Resume = v);
-        Children.Add(resume);
+        Children.Add(Parts.Toggle(Loc.T("Resume where I stopped", "An der letzten Stelle weiterspielen"), preferences.Resume, v => preferences.Resume = v));
         Children.Add(Parts.Line());
-        var clearButton = Parts.Button(Loc.T("Clear history", "Verlauf löschen"), () => { });
-        void Update(bool on) { resume.IsEnabled = on; clearButton.IsEnabled = preferences.Positions.Count + preferences.Finished.Count + preferences.FolderSorts.Count > 0; }
-        History = Parts.Toggle(Loc.T("Remember watched videos", "Gesehene Videos merken"), preferences.History, v => { history(v); Update(v); });
+        Children.Add(Parts.Section(Loc.T("Start screen", "Startseite")));
+        History = Parts.Toggle(Loc.T("Show videos watched last", "Zuletzt gesehene Videos zeigen"), preferences.History, history);
         Children.Add(History);
-        Children.Add(Parts.Note(Loc.T("Positions and recently watched videos stay on this PC. Switching this off deletes them.", "Positionen und zuletzt gesehene Videos bleiben auf diesem PC. Beim Ausschalten werden sie gelöscht.")));
-        clearButton.HorizontalAlignment = HorizontalAlignment.Left;
-        clearButton.Click += (_, _) => { clear(); Update(preferences.History); };
-        Children.Add(clearButton);
-        Update(preferences.History);
+        ShowPlaylists = Parts.Toggle(Loc.T("Show playlists", "Playlists zeigen"), preferences.ShowPlaylists, playlists);
+        Children.Add(ShowPlaylists);
+        Children.Add(Parts.Note(Loc.T("Switching the videos off clears this history. Luma still remembers where you stopped in each video, on this PC only.", "Wenn du die Videos ausschaltest, wird dieser Verlauf geleert. Wo du bei einem Video aufgehört hast, merkt sich Luma trotzdem, nur auf diesem PC.")));
+        Forget = Parts.Button(Loc.T("Forget all positions", "Alle gemerkten Stellen löschen"), () => { });
+        Forget.HorizontalAlignment = HorizontalAlignment.Left;
+        Forget.IsEnabled = preferences.Positions.Count + preferences.Finished.Count > 0;
+        Forget.Click += (_, _) => { forget(); Forget.IsEnabled = false; };
+        Children.Add(Forget);
         Children.Add(Parts.Line());
         AddUpdates(preferences, updater, install);
     }

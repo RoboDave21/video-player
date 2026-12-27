@@ -456,7 +456,7 @@ public partial class MainWindow
             if (!string.Equals(path, _playlist.Path, StringComparison.OrdinalIgnoreCase) && !await MayReplacePlaylist()) return false;
             if (_closing || wanted?.Invoke() == false) return false;
             LoadPlaylist(path, entries, ticks);
-            if (_preferences.History && _preferences.Playlists.Find(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase)) is { Current: >= 0 } last && last.Current < entries.Count) _lastEntry = entries[last.Current];
+            if (_preferences.Playlists.Find(p => string.Equals(p.Path, path, StringComparison.OrdinalIgnoreCase)) is { Current: >= 0 } last && last.Current < entries.Count) _lastEntry = entries[last.Current];
             RememberPlaylist();
             return true;
         }
@@ -475,7 +475,7 @@ public partial class MainWindow
     internal async Task<bool> StartPlaylist()
     {
         ShowList(true);
-        int count = _playlist.Entries.Count, last = _preferences.Resume && _preferences.History ? _playlist.IndexOf(_lastEntry) : -1;
+        int count = _playlist.Entries.Count, last = _preferences.Resume ? _playlist.IndexOf(_lastEntry) : -1;
         // It was watched to its end: go on with the next one, after the last one from the beginning.
         if (last >= 0 && _preferences.Progress(_playlist.Entries[last].Location) >= 1) last++;
         int start = Playable(Math.Max(0, last));
@@ -643,7 +643,7 @@ public partial class MainWindow
     {
         if (!_sessionLoaded) return; // never replace what was not read yet
         bool goesOn = _restartAfterUpdate && _inPlaylist && _index >= 0;
-        int current = _preferences.History || goesOn ? _playlist.IndexOf(_lastEntry) : -1;
+        int current = _playlist.IndexOf(_lastEntry);
         var state = (_playlist.Entries, _playlist.Path, _playlist.Unsaved, current, goesOn);
         if (state == _sessionState && !_lengthsAdded) return;
         if (_playlist.Path is { } path && _preferences.Playlists.Exists(p => p.Path == path)) RememberPlaylist();

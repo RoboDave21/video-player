@@ -103,7 +103,7 @@ public partial class MainWindow : Window
         Welcome.OpenRequested += ChooseVideo;
         Welcome.VideoChosen += path => _ = OpenVideo(path);
         Welcome.ClearRequested += ClearHistory;
-        Welcome.RemoveRequested += path => { _preferences.Positions.Remove(path); SavePreferences(); _ = Welcome.Show(_preferences); };
+        Welcome.RemoveRequested += path => { _preferences.HideFromHistory(path); SavePreferences(); _ = Welcome.Show(_preferences); };
         _watcher.Changed += () => Dispatcher.BeginInvoke(() => _ = RefreshFolder(false));
         // Follow a sort order changed in Explorer as soon as the player is used again.
         Activated += (_, _) => { if (_preferences.Sort.Key == SortKey.Explorer && (DateTime.UtcNow - _lastListing).TotalSeconds > 3) _ = RefreshFolder(false); _ = CheckPlaylistFiles(); };

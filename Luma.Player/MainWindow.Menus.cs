@@ -28,6 +28,8 @@ public partial class MainWindow
         foreach (var play in new[] { PlayButton, MiniPlayButton }) Ui.Describe(play, Loc.T("Play or pause", "Wiedergabe oder Pause"), PlayerCommand.PlayPause);
         Ui.Describe(MuteButton, Loc.T("Mute", "Ton aus"), PlayerCommand.Mute);
         Ui.Describe(FrameButton, Loc.T("One frame forward", "Ein Bild vor"), PlayerCommand.FrameForward);
+        Ui.Describe(PreviousChapterButton, Loc.T("Previous chapter", "Voriges Kapitel"), PlayerCommand.PreviousChapter);
+        Ui.Describe(NextChapterButton, Loc.T("Next chapter", "Nächstes Kapitel"), PlayerCommand.NextChapter);
         Ui.Describe(SubtitleButton, Loc.T("Subtitles", "Untertitel"));
         Ui.Describe(AudioButton, Loc.T("Audio", "Ton"));
         Ui.Describe(MoreButton, Loc.T("More", "Mehr"));
@@ -71,9 +73,10 @@ public partial class MainWindow
         NextButton.IsEnabled = _index >= 0 && NextIndex(1, wrap) is >= 0 and var next && (next != _index || _detached);
     }
     private string RepeatName() => _repeat switch { RepeatMode.Folder => Loc.T("Repeat all", "Alle wiederholen"), RepeatMode.File => Loc.T("Repeat this video", "Dieses Video wiederholen"), _ => Loc.T("Repeat off", "Wiederholung aus") };
+    private GlyphKind RepeatIcon => _repeat == RepeatMode.File ? GlyphKind.RepeatOne : GlyphKind.Repeat;
     private void UpdateRepeat()
     {
-        RepeatButton.Content = _repeat == RepeatMode.File ? "\uE8ED" : "\uE8EE";
+        RepeatGlyph.Kind = RepeatIcon;
         Ui.SetActive(RepeatButton, _repeat != RepeatMode.Off);
         Ui.Describe(RepeatButton, RepeatName(), PlayerCommand.CycleRepeat);
         AutoNext.IsEnabled = _repeat == RepeatMode.Off;
@@ -110,6 +113,8 @@ public partial class MainWindow
     private void ForwardClick(object sender, RoutedEventArgs e) { SkipSeconds(10); RevealControls(); }
     private void PlayClick(object sender, RoutedEventArgs e) => TogglePlay();
     private void FrameClick(object sender, RoutedEventArgs e) => StepFrame();
+    private void PreviousChapterClick(object sender, RoutedEventArgs e) { Chapter(-1); RevealControls(); }
+    private void NextChapterClick(object sender, RoutedEventArgs e) { Chapter(1); RevealControls(); }
     private void RepeatClick(object sender, RoutedEventArgs e) => CycleRepeat();
     private void MuteClick(object sender, RoutedEventArgs e) => ToggleMute();
     private void MiniClick(object sender, RoutedEventArgs e) => ToggleMini();
@@ -155,7 +160,7 @@ public partial class MainWindow
         group.IsEnabled = group.Items.Count > 0;
         return group;
     }
-    private MenuItem CommandItem(string text, string? icon, PlayerCommand command, bool? check = null, bool enabled = true) => Ui.Item(text, () => Execute(command), icon, check, enabled, Shortcuts.KeyText(command));
+    private MenuItem CommandItem(string text, object? icon, PlayerCommand command, bool? check = null, bool enabled = true) => Ui.Item(text, () => Execute(command), icon, check, enabled, Shortcuts.KeyText(command));
 
     private IEnumerable<Control> SpeedItems() => Speeds.Reverse().Select(rate => Ui.Item(SpeedLabel(rate) + (rate == 1 ? "  " + Loc.T("Normal", "Normal") : ""), () => SetSpeed(rate), check: _speed == rate));
     private static string TrackName(int id, string? name, bool audio) => id < 0 ? audio ? Loc.T("Sound off", "Ton aus") : Loc.T("Subtitles off", "Untertitel aus") : string.IsNullOrWhiteSpace(name) ? $"{Loc.T("Track", "Spur")} {id}" : Loc.German ? System.Text.RegularExpressions.Regex.Replace(name, "^Track (?=[0-9])", "Spur ") : name;
@@ -206,7 +211,7 @@ public partial class MainWindow
     {
         var menu = new ContextMenu();
         // Buttons without room in the bar appear here first.
-        if (FrameButton.Visibility != Visibility.Visible) menu.Items.Add(CommandItem(Loc.T("One frame forward", "Ein Bild vor"), "\uE893", PlayerCommand.FrameForward, enabled: HasPicture));
+        if (FrameButton.Visibility != Visibility.Visible) menu.Items.Add(CommandItem(Loc.T("One frame forward", "Ein Bild vor"), Ui.Icon(GlyphKind.Frame), PlayerCommand.FrameForward, enabled: HasPicture));
         if (SpeedButton.Visibility != Visibility.Visible) menu.Items.Add(Group(Loc.T("Speed", "Geschwindigkeit"), "\uEC57", SpeedItems()));
         if (SubtitleButton.Visibility != Visibility.Visible) menu.Items.Add(Group(Loc.T("Subtitles", "Untertitel"), "\uED1E", SubtitleItems()));
         if (AudioButton.Visibility != Visibility.Visible) menu.Items.Add(Group(Loc.T("Audio", "Ton"), Ui.AudioTrackIcon(), AudioItems()));
@@ -277,8 +282,9 @@ public partial class MainWindow
                     scale => { _preferences.UiScale = scale; Dispatcher.BeginInvoke(() => ApplyScale()); },
                     language => { _preferences.Language = language; UiLanguage.Current.Apply(language); RefreshTexts(); if (_index < 0) _ = Welcome.Show(_preferences); Dispatcher.BeginInvoke(() => { if (OpenPanel?.Id == "settings") ShowPanel("settings"); }); },
                     next => AutoNext.IsChecked = next,
-                    history => { _preferences.History = history; if (!history) ClearHistory(); },
-                    ClearHistory, _updater, () => _ = InstallUpdate()), 400, ClosePanel); break;
+                    history => { _preferences.History = history; ClearHistory(); },
+                    playlists => { _preferences.ShowPlaylists = playlists; SavePreferences(); _ = Welcome.Show(_preferences); },
+                    ForgetPositions, _updater, () => _ = InstallUpdate()), 400, ClosePanel); break;
             default: return;
         }
         bool replacing = PanelHost.Children.Count > 0;
@@ -318,9 +324,16 @@ public partial class MainWindow
         if (OpenPanel is { } panel) panel.Width = Math.Min(panel.Body is JumpPanel ? 330 : 400, PanelHost.MaxWidth);
         StatusToast.Margin = new(16, 0, 16, _fullscreen ? barHeight + 12 : 24);
     }
+    /// <summary>Empties the start screen; where each video was stopped stays known.</summary>
     private void ClearHistory()
     {
-        _preferences.ClearHistory();
+        _preferences.HideHistory();
+        _preferences.Save(_settingsPath);
+        _ = Welcome.Show(_preferences);
+    }
+    private void ForgetPositions()
+    {
+        _preferences.ForgetPositions();
         ReadHistory();
         _preferences.Save(_settingsPath);
         _ = Welcome.Show(_preferences);

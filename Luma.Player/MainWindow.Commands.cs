@@ -73,7 +73,7 @@ public partial class MainWindow
             case PlayerCommand.Snapshot: _ = TakeSnapshot(); return true;
             case PlayerCommand.CycleAspectRatio: CycleFormat(true); return true;
             case PlayerCommand.CycleCrop: CycleFormat(false); return true;
-            case PlayerCommand.CycleRepeat: CycleRepeat(); ShowOsd(_repeat == RepeatMode.File ? "\uE8ED" : "\uE8EE", RepeatName()); return true;
+            case PlayerCommand.CycleRepeat: CycleRepeat(); ShowOsd(Ui.Icon(RepeatIcon, 18), RepeatName()); return true;
             case PlayerCommand.MediaInfo: TogglePanel("info"); return true;
             default: return false;
         }
@@ -148,7 +148,7 @@ public partial class MainWindow
     {
         if (!CanSkip) return false;
         var state = _features.CycleLoop();
-        ShowOsd("\uE8EE", state switch
+        ShowOsd(Ui.Icon(GlyphKind.Repeat, 18), state switch
         {
             LoopState.WaitingForB => Loc.T($"Start {Ui.Time(_features.LoopA ?? 0)} – choose the end next", $"Anfang {Ui.Time(_features.LoopA ?? 0)} – jetzt das Ende wählen"),
             LoopState.Active => Loc.T($"Repeats {Ui.Time(_features.LoopA ?? 0)} – {Ui.Time(_features.LoopB ?? 0)}", $"Wiederholt {Ui.Time(_features.LoopA ?? 0)} – {Ui.Time(_features.LoopB ?? 0)}"),

@@ -219,7 +219,7 @@ internal sealed partial class SmokeTest(MainWindow window, string folder, string
         await WaitFor(() => Player.Mute, "Muted", 3);
         window.TestUnmuteOnPlay();
         window.PlayIndex(0);
-        await WaitFor(() => Playing && !Player.Mute, "The first playback of a session ends a remembered mute", 5);
+        await WaitFor(() => Playing && !Player.Mute, "The first playback of a session ends a remembered mute");
         Player.Mute = true;
         await window.TestStop();
         Check(window.CurrentIndex == -1 && window.Welcome.IsVisible && !window.Video.IsVisible && Player.State == VLCState.Stopped, "Stop returns to the start screen");
@@ -396,9 +396,25 @@ internal sealed partial class SmokeTest(MainWindow window, string folder, string
         await WaitFor(() => Playing && Player.Time > 2500, "Playing with history off");
         window.SavePreferences();
         saved = Preferences.Load(window.TestSettingsPath);
-        Check(!saved.History && saved.Positions.Count == 0 && saved.Finished.Count == 0 && saved.FolderSorts.Count == 0, "History off removes and stores nothing about watched videos");
+        Check(!saved.History && saved.Positions.Count > 0 && saved.Positions.Values.All(p => p.Hidden) && saved.Positions.ContainsKey(window.CurrentPath!), "With the history off Luma still knows where each video was stopped");
         window.ClosePanel();
+        var unseen = window.CurrentPath!;
+        await PauseAt(14000);
+        window.SavePreferences();
+        await window.TestStop();
+        await Task.Delay(400);
+        Check(window.Welcome.CardCount == 0, "The start screen shows no watched videos then");
         window.TestPreferences.History = true;
+        await window.Welcome.Show(window.TestPreferences);
+        Check(window.Welcome.CardCount == 0, "Switching the history on again does not bring the old ones back");
+        await window.OpenVideo(unseen);
+        await WaitFor(() => Playing && Player.Time > 12500, "The video goes on where it was stopped");
+        window.SavePreferences();
+        Check(!window.TestPreferences.Positions[unseen].Hidden, "Watched with the history on, a video appears again");
+        window.ShowPanel("settings");
+        Click(((SettingsPanel)window.OpenPanel!.Body).Forget);
+        Check(window.TestPreferences.Positions.Count == 0 && window.TestPreferences.Finished.Count == 0, "All positions can be deleted");
+        window.ClosePanel();
 
         string pipeName = "Luma-test-" + Guid.NewGuid().ToString("N");
         using (var primary = new SingleInstance(pipeName))
@@ -536,11 +552,23 @@ internal sealed partial class SmokeTest(MainWindow window, string folder, string
         {
             await Open(special);
             await WaitFor(() => window.TestFeatures.Chapters.Count == 3 && window.Seek.MarkCount == 2, "Chapters split the timeline");
+            await WaitFor(() => window.PreviousChapterButton.IsVisible && window.NextChapterButton.IsVisible, "A video with chapters shows the chapter buttons");
             var second = window.TestFeatures.Chapters[1]; // VLC reports no chapters for a moment while it updates them
             await PauseAt(1000);
             window.Execute(PlayerCommand.NextChapter);
             await WaitFor(() => Math.Abs(Player.Time - second.StartMs) < 400, "Next chapter");
             Check(window.OsdText.Text == second.Name, "The chapter name is displayed");
+            await WaitFor(() => window.NextChapterButton.IsEnabled, "There is a chapter after the second one");
+            Click(window.NextChapterButton);
+            await WaitFor(() => Player.Time > second.StartMs + 2000 && !window.NextChapterButton.IsEnabled, "The button goes to the last chapter and is off there");
+            Click(window.PreviousChapterButton);
+            await WaitFor(() => Math.Abs(Player.Time - second.StartMs) < 400, "The other one goes back");
+            await window.OpenVideo(Path.Combine(folder, "Episode 1.mp4"));
+            Player.Mute = true;
+            await WaitFor(() => Playing && !window.PreviousChapterButton.IsVisible && !window.NextChapterButton.IsVisible, "A video without chapters does not show them");
+            await window.OpenVideo(special);
+            Player.Mute = true;
+            await WaitFor(() => Playing && window.TestFeatures.Chapters.Count == 3, "Back in the video with chapters");
             Player.SetPause(false);
             await WaitFor(() => Playing, "Playing");
             int track = Player.AudioTrack;
@@ -629,13 +657,14 @@ internal sealed partial class SmokeTest(MainWindow window, string folder, string
         box.Select(0, 0);
         var menu = box.ContextMenu!;
         menu.PlacementTarget = box;
-        menu.IsOpen = true;
+        // WPF asks again which commands are possible after real input, for example the click that opens the menu. There is none here.
+        bool Open() { if (!menu.IsOpen) menu.IsOpen = true; CommandManager.InvalidateRequerySuggested(); return true; }
+        Open();
         var items = menu.Items.OfType<MenuItem>().ToList();
-        await WaitFor(() => items.Last().IsEnabled && !items[1].IsEnabled, "Text fields have Luma's own menu, with nothing to copy yet");
+        await WaitFor(() => Open() && items.Last().IsEnabled && !items[1].IsEnabled, "Text fields have Luma's own menu, with nothing to copy yet");
         ((System.Windows.Input.RoutedCommand)items.Last().Command).Execute(null, items.Last().CommandTarget);
         menu.IsOpen = false;
-        menu.IsOpen = true;
-        await WaitFor(() => box.SelectedText == "Episode" && items[0].IsEnabled && items[1].IsEnabled, "Its commands reach the text field");
+        await WaitFor(() => Open() && box.SelectedText == "Episode" && items[0].IsEnabled && items[1].IsEnabled, "Its commands reach the text field");
         menu.IsOpen = false;
         box.Text = "";
     }

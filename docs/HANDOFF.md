@@ -1,6 +1,6 @@
 # Project handoff: Luma 2
 
-Start here if you continue without the earlier conversation. Then read [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](../AGENTS.md). Describes the state of December 23, 2026.
+Start here if you continue without the earlier conversation. Then read [ARCHITECTURE.md](ARCHITECTURE.md), [DEVELOPMENT.md](DEVELOPMENT.md) and [AGENTS.md](../AGENTS.md). Describes the state of December 27, 2026.
 
 ## Purpose
 
@@ -16,6 +16,8 @@ The owner asked for a new design sized for 4K at 150 %, Explorer's sort order, a
 - **Scaling:** per-monitor DPI awareness (`app.manifest`) plus an own control scale (`UiScale`). Automatic gives 100 % on a 4K screen at 150 % Windows scaling. The owner tried 125 % and 110 %, found both too big, and called 100 % right.
 - **Look:** "projector light in a dark cinema", because the owner found blue worn out. All colours are in `Themes/Palette.xaml`. The played part of the timeline runs from ember to gold; the A-B range is teal so that it stands out. The icon (`Assets/Luma.ico`) is drawn by `Controls/LumaMark.cs`; after changing it run `Luma.exe --make-icon Luma.Player\Assets\Luma.ico` and build again.
 - **Owner's rules for the bar:** a gap between timeline and play button, so that neither is hit by mistake; the skip message appears only in fullscreen and the mini player; a maximized window has no edge.
+- **Icons of the bar** share one stroke and one height. The owner noticed the repeat icon of the icon font, a third higher than its neighbours, and the outlined frame button at once; both are drawn in `Controls/Glyph.cs` now. Only fullscreen may be bigger. Chapter buttons are there only while a video has chapters.
+- **Start screen** (since 2.2.0): two separate switches, watched videos and playlists. The owner does not want to see what was watched last, but resuming must work whatever the switches say. So positions are always stored; `PlaybackBookmark.Hidden` keeps one off the start screen.
 - **Nothing in the look of Windows:** the owner notices every foreign window. Menus, text field menus and lists are styled in `Themes/`; messages without the main window use `Controls/NoticeWindow`; updates run without the installer's own window. Only the file dialog belongs to Windows; it is dark when Windows is. The first installation shows `Assets/Luma.splash.png`, made by `--make-icon` as well.
 - **Language:** `Loc.T(english, german)` everywhere.
 
@@ -74,9 +76,9 @@ Luma is public under the MIT license. Installed copies update from GitHub releas
 
 ## Verification
 
-State of December 23, 2026, Windows 11, one 4K monitor at 150 %.
+State of December 27, 2026, Windows 11, one 4K monitor at 150 %.
 
-**Automated:** `test.ps1` passes all 716 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input. Leave the mouse alone during the `window` group: a movement over its fullscreen window shows the controls again and very likely failed "Pointer and controls disappear together" once.
+**Automated:** `test.ps1` passes all 732 checks with real playback. They call the window's own functions and post key messages; they are not real mouse or keyboard input. Leave the mouse alone during the `window` group: a movement over its fullscreen window shows the controls again and very likely failed "Pointer and controls disappear together" once.
 
 `test-install.ps1` installs a test copy, updates it with a small package and removes it; the change of versions takes about two seconds.
 

@@ -16,7 +16,7 @@ Installed copies look for updates when starting and show an **Update** button in
 
 - **Folder and order.** All videos of the folder with thumbnails. "Like Explorer" takes over the exact order of the Explorer window that shows the folder and remembers it. Or sort by name, date, size, type or length, and filter by name. New and deleted files appear by themselves. Subfolders are not included.
 - **Your own playlists.** Next to the folder list there is a **Playlist** tab. Fill it by dropping videos or whole folders on it, with the + next to a video in the folder list, or with the + above the playlist. Drag to reorder, remove with undo, and save it as an `.m3u8` file that VLC opens too. Luma reads `.m3u8`, `.m3u` and `.xspf`. Looking at one list never interrupts what plays from the other; a small gold triangle marks the list that is playing.
-- **Playback.** Resume where you stopped, "continue watching" on the start screen, auto next, repeat all or one file, speed from 0.25× to 4×, single frames forward, chapters, A–B loop, jump to a time, a preview picture when hovering the timeline, sleep timer.
+- **Playback.** Resume where you stopped, "continue watching" on the start screen, auto next, repeat all or one file, speed from 0.25× to 4×, single frames forward, chapters with their own buttons, A–B loop, jump to a time, a preview picture when hovering the timeline, sleep timer.
 - **Sound and picture.** Volume to 125 %, audio tracks and devices, equalizer, subtitle files (also by dropping them on the window), sound and subtitle offset, brightness/contrast/colour, aspect ratio, crop, zoom, deinterlacing, snapshots to `Pictures\Luma`.
 - **Window.** Fullscreen with a floating bar that never resizes the video, mini player, always on top, and a control size from 90 to 150 %.
 - **Single instance.** A video opened from Explorer goes to the open window.
@@ -51,11 +51,11 @@ The media keys of a keyboard or headset work too. The mouse wheel over the video
 
 ## Good to know
 
-- Videos are opened locally and nothing is uploaded. The only internet access is the update check at GitHub. Settings, positions and recently watched videos stay on this PC in `%LOCALAPPDATA%\LumaPlayer`, also after uninstalling. The settings page can clear the history or switch it off.
+- Videos are opened locally and nothing is uploaded. The only internet access is the update check at GitHub. Settings, positions and recently watched videos stay on this PC in `%LOCALAPPDATA%\LumaPlayer`, also after uninstalling. The settings page can hide the recently watched videos and the playlists from the start screen, and delete all remembered positions.
 - To open videos with Luma by default, use the button in the settings, or right-click a video → Open with → Choose another app → Luma → Always. Luma never changes default apps by itself.
 - An unsaved playlist is still there after closing Luma. Before another playlist replaces unsaved changes, Luma asks. Files that are missing stay in the list, are marked and are skipped. Internet addresses in a playlist are kept but not played.
 - Deinterlacing and picture adjustment cannot be used together; VLC 3 becomes unstable. Choosing one switches the other off.
-- Snapshots show the original picture without brightness or colour changes. Frame stepping only goes forward.
+- Snapshots show the original picture without brightness or colour changes. Frame stepping only goes forward, because VLC cannot step back.
 
 ## Build from source
 
